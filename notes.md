@@ -134,3 +134,61 @@
   - Loyer payé le 29, le 30 ou le 31 : le 1er du mois suivant, ou le dernier jour du mois ?
   - Facultatif : timedelta(30)  # 30 minutes, qui a raison, le commentaire ou le code ? Que se passe-t-il si le masque n'a pas l'année, ou pas le jour ?
   - Hors planning : que se passe-t-il chez quelqu'un qui clone le dépôt, sans dossier donnees/ ?
+
+## Dimanche 29 novembre, après-midi et soir
+- Début : 13 h 50 · Fin : 18 h 45
+- Séance 3 (4 h prévues, en deux parties de 2 h) : faite d'une traite, avec une pause d'environ 45 min vers 16 h 20. Restent le bilan de la semaine et le bonus
+- Fait :
+  - Reprise des notes : except ValueError (passerelle de la faute de frappe), variable moment retirée
+  - Clé "recurrence": "mensuelle" ajoutée à la main au loyer et au salaire, dans donnees/agenda.json
+  - occurrences(entree, premier_jour, dernier_jour) : sans récurrence, mensuelle, passage d'année, rien avant le début de l'entrée
+  - afficher_semaine s'appuie sur occurrences : une copie de l'entrée par jour, avec le jour et l'heure
+  - reste s'appuie sur occurrences, chaque entrée partant de son propre début, avec un paramètre facultatif date_depart
+  - Environnement virtuel .venv créé et activé (il a fallu autoriser les scripts dans PowerShell)
+  - Passerelle énergie : get avec une valeur par défaut, nombre d'entrées par jour dans un dictionnaire
+  - Atelier énergie : énergie du dentiste et deux entrées le 26 ; est_trop_chargee s'appuie sur reste (date de départ = le jour, réserve 10) ; afficher_semaine signale la journée trop chargée une seule fois, sous sa date
+  - Jeu de test complet : 10 entrées après relance, dates impossibles refusées, 2028-02-29 acceptée, loyer le 5 de chaque mois, reste 1 626 / 2 354 / 1 704 €, énergie 4 le 24 et −1 le 26
+  - Guillemets doubles dans agenda.py, sauf entre les accolades d'une f-string entre doubles
+  - Publication : exemple_agenda.json mis à jour, commit « fin de la semaine 2 » et push
+- Réponses aux questions de ce matin :
+  - Ligne 49, except tout seul : il attrape toutes les erreurs, même une faute de frappe. Remplacé par except ValueError
+  - moment ne servait plus : retiré
+  - Ligne 116, du 24 novembre au 16 décembre : remplacé par les semaines de test
+  - Loyer le 29, le 30 ou le 31 : un choix à faire (le dernier jour du mois colle mieux à la réalité), pas encore codé
+  - timedelta(30) : 30 jours. Le code a raison, le commentaire a tort (le premier argument, c'est days)
+  - Dépôt cloné sans donnees/ : charger dit « Fichier introuvable », puis sauvegarder plante, car open en mode "w" crée le fichier mais pas le dossier. Correction en semaine 3
+- Compris :
+  - Un except tout seul attrape aussi mes propres erreurs (une faute de frappe devient « date non valide ») : n'attraper que les erreurs attendues, except ValueError
+  - d["clé"] plante si la clé manque (KeyError) ; d.get("clé") renvoie None, et d.get("clé", 0) renvoie 0
+  - Le JSON n'accepte que les doubles guillemets. Dans le fichier, é est le é écrit en code par json.dump ; json.load le relit en é
+  - range(n) fait n tours, i va de 0 à n-1 ; range(0) n'en fait aucun. Pour compter les mois touchés par une période : la différence + 1
+  - Un texte ne se modifie pas morceau par morceau : on en fabrique un nouveau, avec une f-string ({mois:02d})
+  - Les textes se comparent caractère par caractère : "2026-25-05" passe un filtre de dates
+  - Avant de coder, me demander de quelles variables j'ai besoin et comment elles changent à chaque tour
+  - Modifier l'entrée de l'agenda dans une fonction modifie l'agenda, donc le fichier à la sauvegarde : travailler sur une copie, avec entree.copy()
+  - Des ajouter_entree laissés dans le script se rajoutent à chaque lancement
+  - Réutiliser une fonction (reste) plutôt que réécrire la même boucle ; un paramètre facultatif (=None) ne casse pas les anciens appels
+  - Test de non-régression : relancer les anciens tests après une modification
+  - Le if du changement de date ne s'exécute qu'une fois par jour : c'est le bon endroit pour contrôler la journée
+  - Environnement virtuel : un deuxième Python, propre au projet. L'activation dit au terminal lequel utiliser, deactivate ramène au Python de Windows
+  - Guillemets : doubles partout, sauf entre les accolades d'une f-string entre doubles
+- Temps réel (à peu près) : reprise 10 min · occurrences 1 h 55 · afficher_semaine 40 min (en deux fois) · pause 45 min · reste 10 min · environnement virtuel 10 min · passerelle énergie 20 min · atelier énergie 40 min · jeu de test et publication 5 min
+- Écarts par rapport au planning :
+  - Atelier loyer prévu en 50 min : environ 2 h 45 avec afficher_semaine et reste. Ce qui a coûté : le passage d'année, le nombre de tours de range, le mois de départ
+  - Pas de pause dans la première partie : fatigue vers 16 h 20, puis 45 min de pause
+  - Données abîmées deux fois, puis réparées : les heures perdues en modifiant l'entrée de l'agenda au lieu d'une copie, puis des doublons avec des ajouter_entree laissés dans le script
+  - Environnement virtuel plus rapide que prévu (10 min au lieu de 20), atelier énergie dans les temps
+  - Début de séance : une dizaine de minutes de questions sur Claude (une conversation par séance, niveau d'effort)
+- Questions et points en suspens :
+  - occurrences : pour une entrée mensuelle le 31, quelle date est fabriquée en février ? Dernier jour du mois, ou 1er du mois suivant ?
+  - reste, ligne 144 : le test date <= date_limite peut-il être faux, sachant ce que fait déjà occurrences ?
+  - est_trop_chargee doit dire si la journée est trop chargée « pour une personne » : comment ne compter que l'énergie de cette personne ?
+  - Lignes 116 et 143 : date est aussi le nom d'un type importé ligne 2. Que se passerait-il si la fonction en avait besoin ?
+  - Ligne 167 : afficher_semaine est appelé avant le if agenda is not None. Que se passe-t-il si le fichier est abîmé ?
+  - ajouter_entree : recurrence est placé avant ressources. Où iraient les ressources d'un appel qui les donne en 6e position, sans leur nom ? La docstring parle-t-elle de recurrence ?
+  - ajouter_entree met toujours la clé recurrence (à None), alors que le planning la veut absente pour une entrée unique : est-ce gênant ?
+  - afficher_semaine : la deuxième ressource du dentiste s'affiche seule sur la ligne suivante. Comment les afficher sur la même ligne ?
+  - Facultatif : dans occurrences, les deux return du cas sans récurrence (lignes 74 et 76) pourraient-ils n'en faire qu'un ?
+  - Facultatif : que se passe-t-il si le masque de strptime n'a pas l'année, ou pas le jour ?
+  - Idée : une fonction qui n'ajoute une entrée qu'une seule fois, sans doublon
+  - Hors planning : le dépôt cloné sans donnees/ (prévu en semaine 3)
