@@ -136,8 +136,8 @@
   - Hors planning : que se passe-t-il chez quelqu'un qui clone le dépôt, sans dossier donnees/ ?
 
 ## Dimanche 29 novembre, après-midi et soir
-- Début : 13 h 50 · Fin : 18 h 45
-- Séance 3 (4 h prévues, en deux parties de 2 h) : faite d'une traite, avec une pause d'environ 45 min vers 16 h 20. Restent le bilan de la semaine et le bonus
+- Début : 13 h 50 · Fin : 20 h 20
+- Séance 3 (4 h prévues, en deux parties de 2 h) : faite d'une traite, avec une pause d'environ 45 min vers 16 h 20, puis prolongée le soir sur les points en suspens et les facultatifs. Restent le bilan de la semaine (dernière case : vérifier le dépôt sur GitHub) et la fin du bonus
 - Fait :
   - Reprise des notes : except ValueError (passerelle de la faute de frappe), variable moment retirée
   - Clé "recurrence": "mensuelle" ajoutée à la main au loyer et au salaire, dans donnees/agenda.json
@@ -150,13 +150,20 @@
   - Jeu de test complet : 10 entrées après relance, dates impossibles refusées, 2028-02-29 acceptée, loyer le 5 de chaque mois, reste 1 626 / 2 354 / 1 704 €, énergie 4 le 24 et −1 le 26
   - Guillemets doubles dans agenda.py, sauf entre les accolades d'une f-string entre doubles
   - Publication : exemple_agenda.json mis à jour, commit « fin de la semaine 2 » et push
+  - Le soir, points en suspens réglés : test redondant retiré dans reste, appel de afficher_semaine déplacé dans le if, variable date renommée en date_entree, recurrence placé à la fin de la signature de ajouter_entree (et dans sa docstring), un seul return dans le cas sans récurrence, toutes les ressources d'une entrée sur la même ligne
+  - Clé recurrence présente dans toutes les entrées, à None pour une entrée unique : les 10 entrées ont les mêmes clés, dans le même ordre
+  - Le 31 du mois : quand le jour n'existe pas, une entrée mensuelle tombe le dernier jour du mois (while True, try, except ValueError, on recule d'un jour). Testé : 31 janvier, 28 février, 31 mars, 30 avril 2027, et 29 février 2028
+  - Essai du masque de strptime sans jour et sans année
+  - afficher_journee s'appuie sur occurrences, avec une copie de l'entrée à la bonne date
+  - Bonus chevauchements commencé : entrée « Appel banque » ajoutée (11 entrées), étape 1 (les entrées du jour avec une heure et une durée) et étape 2 (début et fin en datetime) faites ; reste l'étape 3, la comparaison
 - Réponses aux questions de ce matin :
   - Ligne 49, except tout seul : il attrape toutes les erreurs, même une faute de frappe. Remplacé par except ValueError
   - moment ne servait plus : retiré
   - Ligne 116, du 24 novembre au 16 décembre : remplacé par les semaines de test
-  - Loyer le 29, le 30 ou le 31 : un choix à faire (le dernier jour du mois colle mieux à la réalité), pas encore codé
+  - Loyer le 29, le 30 ou le 31 : le dernier jour du mois. Codé le soir
   - timedelta(30) : 30 jours. Le code a raison, le commentaire a tort (le premier argument, c'est days)
   - Dépôt cloné sans donnees/ : charger dit « Fichier introuvable », puis sauvegarder plante, car open en mode "w" crée le fichier mais pas le dossier. Correction en semaine 3
+  - Masque sans jour : Python met le 1er du mois. Sans année, avec %d : Python 3.15 refuse (ValueError), alors que les versions d'avant prenaient 1900
 - Compris :
   - Un except tout seul attrape aussi mes propres erreurs (une faute de frappe devient « date non valide ») : n'attraper que les erreurs attendues, except ValueError
   - d["clé"] plante si la clé manque (KeyError) ; d.get("clé") renvoie None, et d.get("clé", 0) renvoie 0
@@ -172,23 +179,27 @@
   - Le if du changement de date ne s'exécute qu'une fois par jour : c'est le bon endroit pour contrôler la journée
   - Environnement virtuel : un deuxième Python, propre au projet. L'activation dit au terminal lequel utiliser, deactivate ramène au Python de Windows
   - Guillemets : doubles partout, sauf entre les accolades d'une f-string entre doubles
-- Temps réel (à peu près) : reprise 10 min · occurrences 1 h 55 · afficher_semaine 40 min (en deux fois) · pause 45 min · reste 10 min · environnement virtuel 10 min · passerelle énergie 20 min · atelier énergie 40 min · jeu de test et publication 5 min
+  - L'ordre des clés d'un dictionnaire ne compte pas ; celui des paramètres, si : un appel sans noms les remplit dans l'ordre, donc un nouveau paramètre va à la fin
+  - Un script peut planter à l'exécution sans erreur de syntaxe (ValueError, KeyError…)
+  - print() tout seul fait un retour à la ligne ; end=" " reste sur la même ligne
+  - Une boucle while True où rien ne change d'un tour à l'autre tourne à l'infini (Ctrl+C pour l'arrêter)
+  - [7:10] prend aussi le tiret : int("-31") donne −31, un nombre négatif dont le signe moins faisait office de tiret
+  - Deux datetime se comparent avec < et >, et on leur ajoute un timedelta : plus simple et plus sûr que de calculer les heures « à la main »
+  - Avec from datetime import datetime, timedelta, on écrit timedelta(...), pas datetime.timedelta(...)
+- Temps réel (à peu près) : reprise 10 min · occurrences 1 h 55 · afficher_semaine 40 min (en deux fois) · pause 45 min · reste 10 min · environnement virtuel 10 min · passerelle énergie 20 min · atelier énergie 40 min · jeu de test et publication 5 min · points en suspens et 31 du mois 50 min · facultatifs (masque, afficher_journee, chevauchements) 40 min
 - Écarts par rapport au planning :
   - Atelier loyer prévu en 50 min : environ 2 h 45 avec afficher_semaine et reste. Ce qui a coûté : le passage d'année, le nombre de tours de range, le mois de départ
   - Pas de pause dans la première partie : fatigue vers 16 h 20, puis 45 min de pause
   - Données abîmées deux fois, puis réparées : les heures perdues en modifiant l'entrée de l'agenda au lieu d'une copie, puis des doublons avec des ajouter_entree laissés dans le script
   - Environnement virtuel plus rapide que prévu (10 min au lieu de 20), atelier énergie dans les temps
   - Début de séance : une dizaine de minutes de questions sur Claude (une conversation par séance, niveau d'effort)
+  - Le soir : les points en suspens et le 31 du mois, prévus pour la semaine 3, faits en plus ; le bonus chevauchements commencé, arrêté à l'étape 3 par fatigue
 - Questions et points en suspens :
-  - occurrences : pour une entrée mensuelle le 31, quelle date est fabriquée en février ? Dernier jour du mois, ou 1er du mois suivant ?
-  - reste, ligne 144 : le test date <= date_limite peut-il être faux, sachant ce que fait déjà occurrences ?
-  - est_trop_chargee doit dire si la journée est trop chargée « pour une personne » : comment ne compter que l'énergie de cette personne ?
-  - Lignes 116 et 143 : date est aussi le nom d'un type importé ligne 2. Que se passerait-il si la fonction en avait besoin ?
-  - Ligne 167 : afficher_semaine est appelé avant le if agenda is not None. Que se passe-t-il si le fichier est abîmé ?
-  - ajouter_entree : recurrence est placé avant ressources. Où iraient les ressources d'un appel qui les donne en 6e position, sans leur nom ? La docstring parle-t-elle de recurrence ?
-  - ajouter_entree met toujours la clé recurrence (à None), alors que le planning la veut absente pour une entrée unique : est-ce gênant ?
-  - afficher_semaine : la deuxième ressource du dentiste s'affiche seule sur la ligne suivante. Comment les afficher sur la même ligne ?
-  - Facultatif : dans occurrences, les deux return du cas sans récurrence (lignes 74 et 76) pourraient-ils n'en faire qu'un ?
-  - Facultatif : que se passe-t-il si le masque de strptime n'a pas l'année, ou pas le jour ?
+  - chevauchement, étape 3 : comment comparer chaque paire d'entrées une seule fois, et à quelle condition deux entrées de la même personne se chevauchent-elles ? Que doit renvoyer la fonction ?
+  - chevauchement, ligne 175 : à quoi servira la variable chev ?
+  - Fin du script, lignes 194 et 195 : afficher_semaine est en commentaire, et chevauchement affiche des lignes de test. Que remettre en place avant le prochain commit ?
+  - est_trop_chargee doit dire si la journée est trop chargée « pour une personne » : comment ne compter que l'énergie de cette personne, sachant que reste compte tout le monde ?
+  - exemple_agenda.json est-il à jour (11 entrées, clés recurrence) avant le prochain push ?
+  - Bonus pas encore fait : écrire le bilan du mois dans un fichier
   - Idée : une fonction qui n'ajoute une entrée qu'une seule fois, sans doublon
   - Hors planning : le dépôt cloné sans donnees/ (prévu en semaine 3)

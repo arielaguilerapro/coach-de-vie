@@ -30,10 +30,10 @@ def charger(chemin):
 def debut(entree):
     return entree["debut"]
 
-def ajouter_entree(agenda, titre, type_entree, debut, pour_qui, recurrence=None, ressources=None, duree_min=None):
+def ajouter_entree(agenda, titre, type_entree, debut, pour_qui, ressources=None, duree_min=None, recurrence=None):
     """
     Permet d'ajouter une entrée à l'agenda
-    Paramètres : l'agenda, le titre de l'entrée, le type d'entrée, la date et l'heure du début, pour qui, les ressources nécessaires et la durée de l'entrée
+    Paramètres : l'agenda, le titre de l'entrée, le type d'entrée, la date et l'heure du début, pour qui, les ressources nécessaires, la durée de l'entrée et sa récurrence.
     Ne retourne rien.
     """
     if ressources is None:
@@ -71,16 +71,21 @@ def occurrences(entree, premier_jour, dernier_jour):
     if entree.get("recurrence") is None:
         if entree["debut"][:10] >= premier_jour and entree["debut"][:10] <= dernier_jour:
             occurrences.append(entree["debut"][:10])
-            return occurrences
-        else:
-            return occurrences
+        return occurrences
     if entree["recurrence"] == "mensuelle":
         difference_an = int(dernier_jour[:4]) - int(premier_jour[:4])
         difference_mois = int(dernier_jour[5:7]) - int(premier_jour[5:7]) + 12*difference_an
         mois_en_cours = int(premier_jour[5:7])
         annee_en_cours = int(premier_jour[:4])
         for i in range(difference_mois+1):
-            jour = f"{annee_en_cours}-" + f"{mois_en_cours:02d}" + entree["debut"][7:10]
+            jour_en_cours = int(entree["debut"][8:10])
+            while True:
+                try:
+                    jour = f"{annee_en_cours}-" + f"{mois_en_cours:02d}-" + f"{jour_en_cours:02d}"
+                    datetime.strptime(jour, "%Y-%m-%d")
+                    break
+                except ValueError:
+                    jour_en_cours = jour_en_cours - 1
             mois_en_cours = mois_en_cours + 1
             if mois_en_cours == 13:
                 mois_en_cours = 1
@@ -97,8 +102,11 @@ def afficher_journee(agenda, jour):
     """
     planning = []
     for entree in agenda:
-        if entree["debut"][:10] == jour:
-            planning.append(entree)
+        heure = entree["debut"][10:]
+        for date_entree in occurrences(entree, jour, jour):
+            entree_c = entree.copy()
+            entree_c["debut"] = date_entree + heure
+            planning.append(entree_c)
 
     planning.sort(key=debut)
     print(planning)
@@ -113,9 +121,9 @@ def afficher_semaine(agenda, premier_jour, dernier_jour):
     jour = ""
     for entree in agenda:
         heure = entree["debut"][10:]
-        for date in occurrences(entree, premier_jour, dernier_jour):
+        for date_entree in occurrences(entree, premier_jour, dernier_jour):
             entree_c = entree.copy()
-            entree_c["debut"] = date + heure
+            entree_c["debut"] = date_entree + heure
             semaine.append(entree_c)
     semaine.sort(key=debut)
     for entree in semaine:
@@ -126,7 +134,8 @@ def afficher_semaine(agenda, premier_jour, dernier_jour):
                 print("La journée est trop chargée !")
         print(f"{entree['debut'][10:]} {entree['titre']} ({entree['type']}, {entree['pour_qui']})", end=" ")
         for ress in entree["ressources"]:
-            print(f"{ress['nom']}  {ress['quantite']}")
+            print(f"{ress['nom']} {ress['quantite']}", end=" ")
+        print()
             
 def reste(agenda, ressource, date_limite, reserve_depart, date_depart=None):
     """
@@ -140,11 +149,10 @@ def reste(agenda, ressource, date_limite, reserve_depart, date_depart=None):
             date_debut = date_depart
         else:
             date_debut = entree["debut"][:10]
-        for date in occurrences(entree, date_debut, date_limite):
-            if date <= date_limite:
-                for ress in entree["ressources"]:
-                    if ress["nom"] == ressource:
-                        reserve += ress["quantite"]
+        for date_entree in occurrences(entree, date_debut, date_limite):
+            for ress in entree["ressources"]:
+                if ress["nom"] == ressource:
+                    reserve += ress["quantite"]
     return reserve
 
 def est_trop_chargee(agenda, jour):
@@ -158,14 +166,31 @@ def est_trop_chargee(agenda, jour):
     if energie < 0:
         chargee = True
     return chargee
+
+def chevauchement(agenda, jour):
+    """
+    Elle repère les entrées d'une même personne qui se chevauchent. Les entrées sans heure ou sans durée ne sont pas concernées.
+    Paramètre : l'agenda et le jour en question
+    """
+    chev = False
+    planning = []
+    for entree in agenda:
+        heure = entree["debut"][10:]
+        for date_entree in occurrences(entree, jour, jour):
+            entree_c = entree.copy()
+            entree_c["debut"] = date_entree + heure
+            if len(entree_c["debut"]) == 16 and entree_c["duree_min"] is not None:
+                planning.append(entree_c)
+    for entree in planning:
+        heure_debut = datetime.strptime(entree["debut"],"%Y-%m-%d %H:%M")
+        duree = timedelta(minutes=entree["duree_min"])
+        heure_fin = heure_debut + duree
+        print(heure_debut, heure_fin)
             
-            
-    
 
 agenda = charger("donnees/agenda.json")
 
-afficher_semaine(agenda, "2026-11-23", "2026-11-29")
-
 if agenda is not None:
-    afficher_semaine(agenda, "2027-01-04", "2027-01-10")
+    #afficher_semaine(agenda, "2026-11-23", "2026-11-29")
+    chevauchement(agenda, "2026-11-24")
     sauvegarder(agenda, "donnees/agenda.json")
