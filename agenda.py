@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, date, timedelta
 
 def sauvegarder(agenda, chemin):
     with open(chemin, 'w', encoding='utf-8') as fichier_json:
@@ -37,6 +38,18 @@ def ajouter_entree(agenda, titre, type_entree, debut, pour_qui, ressources=None,
     """
     if ressources is None:
         ressources = []
+    try:
+        if len(debut) == 10:
+            moment = datetime.strptime(debut,"%Y-%m-%d")
+        elif len(debut) == 16:
+            moment = datetime.strptime(debut,"%Y-%m-%d %H:%M")
+        else:
+            print(f"La date \"{debut}\" n'est pas valide, rien n'a été ajouté")
+            return
+    except:
+        print(f"La date \"{debut}\" n'est pas valide, rien n'a été ajouté")
+        return
+
     entree = {
         'titre': titre,
         'type': type_entree,
@@ -96,11 +109,9 @@ def reste(agenda, ressource, date_limite, reserve_depart):
                     reserve += ress['quantite']
     return reserve
 
-
-
 agenda = charger("donnees/agenda.json")
 
 
 if agenda is not None:
-    afficher_semaine(agenda, "2024-06-01", "2024-06-07")
+    afficher_semaine(agenda, "2026-11-24", "2026-12-16")
     sauvegarder(agenda, "donnees/agenda.json")

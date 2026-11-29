@@ -92,3 +92,45 @@
   - Sans heure dans le texte, strptime renvoie-t-il un datetime.datetime ou un datetime.date ? (à vérifier avec type())
   - Synchroniser les deux PC par GitHub : git pull en début de séance, commit et git push en fin de séance
   - Hors planning : que se passe-t-il chez quelqu'un qui clone le dépôt, sans dossier donnees/ ? (toujours en suspens)
+
+## Dimanche 29 novembre
+- Début : 11 h 15 · Fin : 12 h 35 environ
+- Séance 2, partie B (1 h 30 prévue) : finie en 1 h 20 environ ; la séance 3 suit l'après-midi
+- Fait :
+  - git pull en début de séance : le travail de jeudi, poussé depuis le PC du travail, est bien arrivé
+  - Passerelle de réchauffage dans python -i agenda.py : type(agenda), agenda[0], agenda[0]["debut"], debut tout seul, et strptime avec un texte plus long que le masque
+  - Atelier « refuser les dates impossibles » : ajouter_entree choisit le masque selon la longueur du début (10 : jour seul, 16 : jour et heure, sinon refus), dans un try / except ; une date refusée donne un message qui la cite, et rien n'est ajouté
+  - Tests dans python -i, sur une liste à part (agenda_test) : 2027-02-31, 2027-02-29, 2026-11-24 25:00 et « demain » refusées ; 2028-02-29 et 2026-11-24 15:00 acceptées ; 2 entrées, bien affichées par afficher_semaine
+  - Corrigé pendant les tests : %h au lieu de %H (ligne 45) ; l'entrée gardait le datetime au lieu du texte (ligne 56)
+  - Passerelle récurrences : les quatre lignes, prédiction puis lancement
+  - Contrôle de la séance 2 : le 31 février est refusé, sans plantage
+- Réponses aux questions de jeudi :
+  - afficher_semaine en juin 2024 : la période couvre maintenant les vraies entrées
+  - Python « s'en fout »-il des valeurs ? Non : il vérifie que la date existe (31 février refusé). Il ne vérifie pas que le masque est celui qu'on voulait : le texte doit juste coller exactement au masque
+  - datetime(2026, 11, 24) attend des nombres ; datetime.strptime attend deux textes, le texte à lire et le masque
+  - Sans heure dans le texte, strptime renvoie quand même un datetime.datetime, à 00:00
+  - Synchroniser les deux PC : git pull en début de séance, commit et git push en fin de séance. Ça marche
+- Compris :
+  - Liste : on repère un élément par son indice (sa position, à partir de 0) ; dictionnaire : par sa clé. agenda est une liste, chaque entrée est un dictionnaire
+  - Trois debut dans le code : la clé "debut" (un texte), la fonction debut(entree), qui renvoie ce texte et sert de key à sort, et le paramètre debut de ajouter_entree
+  - strptime : str-p-time, p pour parse (analyser). Une date impossible et un texte qui ne colle pas au masque donnent la même erreur, ValueError : un seul message générique suffit
+  - if / elif / else : un seul else, toujours à la fin
+  - return tout seul arrête la fonction : rien de ce qui suit ne s'exécute, et elle renvoie None. Pas besoin de copier-coller la construction de l'entrée
+  - L'invite dit à qui on parle : PS C:\…> pour le terminal (commandes système), >>> pour Python. python agenda.py exécute le script puis s'arrête ; python -i agenda.py garde Python ouvert avec tout ce que le script a créé ; exit() ramène au terminal. Après une modification : enregistrer, exit(), relancer
+  - Une liste doit exister avant d'être donnée à ajouter_entree : la fonction ajoute dedans, elle ne la crée pas
+  - len() donne aussi la longueur d'un texte
+  - f-string : un f devant le guillemet, et {variable} est remplacé par sa valeur. {5:02d} écrit l'entier sur deux chiffres, avec un zéro devant : pour les mois 01, 02, 03…
+  - Des guillemets dans une chaîne entre doubles guillemets : apostrophes, « », ou \"
+  - date.replace(month=…) change un champ de la date. date(2026, 1, 31).replace(month=2) donne une erreur : un loyer payé le 29, le 30 ou le 31 ne tombe pas tous les mois
+- Temps réel (à peu près) : reprise et réchauffage 30 min · atelier 30 min · passerelle récurrences 10 min · commit et notes 10 min
+- Écarts par rapport au planning :
+  - Trois jours depuis la partie A : la reprise a pris 30 min au lieu de 5, avec une passerelle de réchauffage
+  - Atelier fini en 30 min au lieu de 40, passerelle récurrences en 10 min au lieu de 15
+  - Jeudi : séance trop décousue (installation du PC du travail, apprendre le git push en HTTPS), ses heures ne sont pas représentatives
+- Questions et points en suspens :
+  - Ligne 49 : le plan disait except ValueError. Quelles erreurs le except tout seul attrape-t-il ? Que verrait-on avec une faute de frappe dans un nom de variable, à l'intérieur du try ?
+  - Lignes 43 et 45 : la variable moment sert-elle encore à quelque chose ?
+  - Ligne 116 : afficher du 24 novembre au 16 décembre, c'est voulu ?
+  - Loyer payé le 29, le 30 ou le 31 : le 1er du mois suivant, ou le dernier jour du mois ?
+  - Facultatif : timedelta(30)  # 30 minutes, qui a raison, le commentaire ou le code ? Que se passe-t-il si le masque n'a pas l'année, ou pas le jour ?
+  - Hors planning : que se passe-t-il chez quelqu'un qui clone le dépôt, sans dossier donnees/ ?
