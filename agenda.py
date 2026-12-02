@@ -1,12 +1,18 @@
 import json
 from datetime import datetime, date, timedelta
+import temps, ressources
 
 def sauvegarder(agenda, chemin):
+    """
+    Utilise json
+    Ecrit le dictionnaire agenda dans un fichier json grâce à son chemin
+    """
     with open(chemin, "w", encoding="utf-8") as fichier_json:
         json.dump(agenda, fichier_json)
 
 def charger(chemin):
     """
+    Utilise json
     Permet de charger un agenda
     Paramètre : le chemin vers le fichier json qui contient l'agenda
     Retour : 
@@ -25,10 +31,6 @@ def charger(chemin):
         return chargement
     except json.decoder.JSONDecodeError:
         print("Fichier abîmé")
-        
-
-def debut(entree):
-    return entree["debut"]
 
 def ajouter_entree(agenda, titre, type_entree, debut, pour_qui, ressources=None, duree_min=None, recurrence=None):
     """
@@ -61,38 +63,6 @@ def ajouter_entree(agenda, titre, type_entree, debut, pour_qui, ressources=None,
         }
     agenda.append(entree)
 
-def occurrences(entree, premier_jour, dernier_jour):
-    """
-    donne les jours où une entrée a lieu dans une période. Commence par le cas sans récurrence.
-    Paramètres : une entrée, le premier jour, et le dernier jour
-    Renvoie une liste de date
-    """
-    occurrences = []
-    if entree.get("recurrence") is None:
-        if entree["debut"][:10] >= premier_jour and entree["debut"][:10] <= dernier_jour:
-            occurrences.append(entree["debut"][:10])
-        return occurrences
-    if entree["recurrence"] == "mensuelle":
-        difference_an = int(dernier_jour[:4]) - int(premier_jour[:4])
-        difference_mois = int(dernier_jour[5:7]) - int(premier_jour[5:7]) + 12*difference_an
-        mois_en_cours = int(premier_jour[5:7])
-        annee_en_cours = int(premier_jour[:4])
-        for i in range(difference_mois+1):
-            jour_en_cours = int(entree["debut"][8:10])
-            while True:
-                try:
-                    jour = f"{annee_en_cours}-" + f"{mois_en_cours:02d}-" + f"{jour_en_cours:02d}"
-                    datetime.strptime(jour, "%Y-%m-%d")
-                    break
-                except ValueError:
-                    jour_en_cours = jour_en_cours - 1
-            mois_en_cours = mois_en_cours + 1
-            if mois_en_cours == 13:
-                mois_en_cours = 1
-                annee_en_cours = annee_en_cours + 1
-            if jour >= premier_jour and jour <= dernier_jour and jour >= entree["debut"][:10]:
-                occurrences.append(jour)
-    return occurrences
     
 def afficher_journee(agenda, jour):
     """
@@ -103,12 +73,12 @@ def afficher_journee(agenda, jour):
     planning = []
     for entree in agenda:
         heure = entree["debut"][10:]
-        for date_entree in occurrences(entree, jour, jour):
+        for date_entree in temps.occurrences(entree, jour, jour):
             entree_c = entree.copy()
             entree_c["debut"] = date_entree + heure
             planning.append(entree_c)
 
-    planning.sort(key=debut)
+    planning.sort(key=temps.debut)
     print(planning)
 
 def afficher_semaine(agenda, premier_jour, dernier_jour):
@@ -121,86 +91,27 @@ def afficher_semaine(agenda, premier_jour, dernier_jour):
     jour = ""
     for entree in agenda:
         heure = entree["debut"][10:]
-        for date_entree in occurrences(entree, premier_jour, dernier_jour):
+        for date_entree in temps.occurrences(entree, premier_jour, dernier_jour):
             entree_c = entree.copy()
             entree_c["debut"] = date_entree + heure
             semaine.append(entree_c)
-    semaine.sort(key=debut)
+    semaine.sort(key=temps.debut)
     for entree in semaine:
         if(entree["debut"][:10] != jour):
             jour = entree["debut"][:10]
             print(f"- {jour}")
-            if est_trop_chargee(semaine, jour) is True:
+            if ressources.est_trop_chargee(semaine, jour) is True:
                 print("La journée est trop chargée !")
         print(f"{entree['debut'][10:]} {entree['titre']} ({entree['type']}, {entree['pour_qui']})", end=" ")
         for ress in entree["ressources"]:
             print(f"{ress['nom']} {ress['quantite']}", end=" ")
         print()
-            
-def reste(agenda, ressource, date_limite, reserve_depart, date_depart=None):
-    """
-    Renvoie ce qui reste d'une ressource à la fin de date_limite
-    Paramètre : l'agenda, la ressource, la date limite et la réserve de départ
-    Retourne : ce qu'il reste de la ressource à la date limite
-    """
-    reserve = reserve_depart
-    for entree in agenda:
-        if date_depart is not None:
-            date_debut = date_depart
-        else:
-            date_debut = entree["debut"][:10]
-        for date_entree in occurrences(entree, date_debut, date_limite):
-            for ress in entree["ressources"]:
-                if ress["nom"] == ressource:
-                    reserve += ress["quantite"]
-    return reserve
-
-def est_trop_chargee(agenda, jour):
-    """
-    Dit si une journée est trop chargé selon le niveau d'énergie, niveau de départ : 10, si ça passe en dessous de 0 c'est trop chargé.
-    Paramètre : l'agenda, la journée
-    Renvoie True si elle est trop chargée , et False sinon
-    """
-    chargee = False
-    energie = reste(agenda, "énergie", jour, 10, jour)
-    if energie < 0:
-        chargee = True
-    return chargee
-
-def chevauchement(agenda, jour):
-    """
-    Elle repère les entrées d'une même personne qui se chevauchent. Les entrées sans heure ou sans durée ne sont pas concernées.
-    Paramètre : l'agenda et le jour en question
-    """
-    chev = False
-    planning = []
-    for entree in agenda:
-        heure = entree["debut"][10:]
-        for date_entree in occurrences(entree, jour, jour):
-            entree_c = entree.copy()
-            entree_c["debut"] = date_entree + heure
-            if len(entree_c["debut"]) == 16 and entree_c["duree_min"] is not None:
-                planning.append(entree_c)
-    for entree in planning:
-        entree["heure_debut"] = datetime.strptime(entree["debut"],"%Y-%m-%d %H:%M")
-        duree = timedelta(minutes=entree["duree_min"])
-        entree["heure_fin"] = entree["heure_debut"] + duree
-        print(entree)
-    for i in range(len(planning)):
-        for j in range(i+1, len(planning)):
-            if  planning[j]["heure_debut"] < planning[i]["heure_debut"] < planning[j]["heure_fin"] or planning[j]["heure_debut"] < planning[i]["heure_fin"] < planning[j]["heure_fin"]:
-                chev = True
-            if  planning[i]["heure_debut"] < planning[j]["heure_debut"] < planning[i]["heure_fin"] or planning[i]["heure_debut"] < planning[j]["heure_fin"] < planning[i]["heure_fin"]:
-                chev = True
-            if planning[j]["heure_debut"] == planning[i]["heure_debut"] and planning[j]["heure_fin"] == planning[i]["heure_fin"]:
-                chev = True
-    return chev
 
 
-            
+   
+if __name__ == "__main__":
+    agenda = charger("donnees/agenda.json")
 
-agenda = charger("donnees/agenda.json")
-
-if agenda is not None:
-    afficher_semaine(agenda, "2026-11-23", "2026-11-29")
-    sauvegarder(agenda, "donnees/agenda.json")
+    if agenda is not None:
+        afficher_semaine(agenda, "2026-11-23", "2026-11-29")
+        sauvegarder(agenda, "donnees/agenda.json")
