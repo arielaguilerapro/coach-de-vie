@@ -182,15 +182,25 @@ def chevauchement(agenda, jour):
             if len(entree_c["debut"]) == 16 and entree_c["duree_min"] is not None:
                 planning.append(entree_c)
     for entree in planning:
-        heure_debut = datetime.strptime(entree["debut"],"%Y-%m-%d %H:%M")
+        entree["heure_debut"] = datetime.strptime(entree["debut"],"%Y-%m-%d %H:%M")
         duree = timedelta(minutes=entree["duree_min"])
-        heure_fin = heure_debut + duree
-        print(heure_debut, heure_fin)
+        entree["heure_fin"] = entree["heure_debut"] + duree
+        print(entree)
+    for i in range(len(planning)):
+        for j in range(i+1, len(planning)):
+            if  planning[j]["heure_debut"] < planning[i]["heure_debut"] < planning[j]["heure_fin"] or planning[j]["heure_debut"] < planning[i]["heure_fin"] < planning[j]["heure_fin"]:
+                chev = True
+            if  planning[i]["heure_debut"] < planning[j]["heure_debut"] < planning[i]["heure_fin"] or planning[i]["heure_debut"] < planning[j]["heure_fin"] < planning[i]["heure_fin"]:
+                chev = True
+            if planning[j]["heure_debut"] == planning[i]["heure_debut"] and planning[j]["heure_fin"] == planning[i]["heure_fin"]:
+                chev = True
+    return chev
+
+
             
 
 agenda = charger("donnees/agenda.json")
 
 if agenda is not None:
-    #afficher_semaine(agenda, "2026-11-23", "2026-11-29")
-    chevauchement(agenda, "2026-11-24")
+    afficher_semaine(agenda, "2026-11-23", "2026-11-29")
     sauvegarder(agenda, "donnees/agenda.json")
