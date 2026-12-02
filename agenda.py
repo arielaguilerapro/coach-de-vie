@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import datetime, date, timedelta
 import temps, ressources
 
@@ -7,6 +8,7 @@ def sauvegarder(agenda, chemin):
     Utilise json
     Ecrit le dictionnaire agenda dans un fichier json grâce à son chemin
     """
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
     with open(chemin, "w", encoding="utf-8") as fichier_json:
         json.dump(agenda, fichier_json)
 
@@ -106,7 +108,6 @@ def afficher_semaine(agenda, premier_jour, dernier_jour):
         for ress in entree["ressources"]:
             print(f"{ress['nom']} {ress['quantite']}", end=" ")
         print()
-
 
    
 if __name__ == "__main__":
