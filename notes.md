@@ -203,3 +203,63 @@
   - Bonus pas encore fait : écrire le bilan du mois dans un fichier
   - Idée : une fonction qui n'ajoute une entrée qu'une seule fois, sans doublon
   - Hors planning : le dépôt cloné sans donnees/ (prévu en semaine 3)
+
+## Mercredi 2 décembre
+- Début : 18 h 00 (chevauchements commencés vers 17 h 40, avant la séance) · Fin : 20 h 05 environ
+- Séance 1, parties A et B (2 × 1 h 30 prévues) : enchaînées, sans notes ni commit entre les deux, finies en 2 h environ
+- Fait :
+  - git pull en début de séance : déjà à jour
+  - Chevauchements, étape 3 (facultatif) : chaque paire comparée une seule fois (j part de i + 1) ; condition complète, testée sur 12 cas : ordre inversé, un créneau dans l'autre, même début, même fin, créneaux identiques. Deux créneaux bout à bout ne se chevauchent pas (choix gardé : dans un agenda, on peut les coller)
+  - Script remis d'aplomb : afficher_semaine de retour à la fin, appel de test de chevauchement retiré. Commit « debut de la semaine 3 »
+  - exemple_agenda.json à jour : 11 entrées, avec l'Appel banque
+  - Cours 6.1 et 6.1.1 : modules, __name__, sys.argv
+  - Rangement : coach-de-vie, essais et le cours OpenClassrooms dans Documents\Informatique ; .venv supprimé puis recréé ; chemin mis à jour dans les instructions du projet
+  - Passerelle modules, dans essais : outils.py et essai.py (__name__), sys.argv avec zéro, un et deux mots, imports croisés a.py / b.py
+  - Atelier « découper en modules » : carte des appels (essais/appel.txt), puis trois fichiers : temps.py (debut, occurrences, chevauchement), ressources.py (reste, est_trop_chargee), agenda.py (fichiers, ajout, affichage, code principal sous if __name__ == "__main__"). Imports dans un seul sens : agenda → ressources → temps, et agenda → temps
+  - Contrôle du découpage : avant.txt et apres.txt identiques ; python ressources.py et python temps.py n'affichent rien. Commit « modules faits »
+  - Passerelle dossiers : os.path.exists, os.path.dirname, os.makedirs, exist_ok=True
+  - Atelier « un clone neuf qui démarre » : sauvegarder crée le dossier de son chemin s'il manque. Commit et push, puis clone neuf : « Fichier introuvable », semaine vide, aucune erreur, donnees/agenda.json créé
+- Réponses aux questions de dimanche soir :
+  - Chevauchement, étape 3 : boucle des paires et condition faites ; chev est devenu la valeur renvoyée (True ou False). Restent la même personne et le détail de ce que la fonction renvoie
+  - Fin du script : afficher_semaine remis, appel de test de chevauchement retiré
+  - exemple_agenda.json : à jour, 11 entrées avec les clés recurrence
+  - Dépôt cloné sans donnees/ : réglé, sauvegarder crée le dossier
+  - Énergie par personne : prévue en séance 3. Bilan du mois et idée anti-doublon : toujours facultatifs
+- Compris :
+  - a < b < c veut dire a < b and b < c : on peut enchaîner les comparaisons
+  - __name__ vaut "__main__" dans le fichier qu'on lance, et le nom du module dans un fichier importé. import exécute tout le fichier importé, de haut en bas : le code principal va sous if __name__ == "__main__":
+  - sys.argv : la liste des mots tapés après python, nom du fichier compris, toujours des textes. Un script peut être appelé avec des paramètres
+  - Sans mot après le nom du script, sys.argv[1] donne IndexError, pas None ; une liste n'a pas de get. Pour s'en protéger : mesurer d'abord avec len, ou try / except IndexError. Une condition sur None ne marche pas : l'erreur arrive à la lecture, avant la comparaison
+  - Lire une case qui n'existe pas (liste[1], d["clé"]) fait une erreur ; demander poliment (d.get("clé")) renvoie None
+  - PowerShell : l'apostrophe de aujourd'hui ouvre un texte jamais refermé, d'où les >> (commande pas finie) ; Ctrl+C pour sortir. D'où aujourdhui, sans apostrophe
+  - Imports croisés : a.py importe b, qui importe a, qui redemande f à b ; b est à moitié lu, f n'existe pas encore : ImportError. Python ne boucle pas à l'infini, il ne relit pas un module en cours de chargement
+  - « consider renaming … if it has the same name as a library you intended to import » : une supposition de Python, pas une règle. Ne pas appeler un fichier comme une bibliothèque (calendar, datetime, time, telegram)
+  - Les imports se font entre fichiers, pas entre fonctions : une chaîne de fonctions sans retour peut faire un aller-retour entre deux fichiers. Mieux vaut une feuille : une boîte par fichier, des flèches entre les boîtes
+  - Avec import temps, il faut écrire temps.occurrences. Un fichier n'importe un nom que si son propre code l'écrit : temps.py importe datetime, ressources.py non
+  - Un module se nomme d'après ce qu'il contient : ressources = l'argent et l'énergie, pas une « ressourcerie » de fonctions
+  - Le fichier qu'on lance affiche et coordonne, les modules calculent
+  - os.path.exists teste un chemin, dossier ou fichier ; os.path.dirname travaille sur le texte du chemin, sans regarder le disque ; os.makedirs crée les dossiers, et exist_ok=True évite l'erreur s'ils existent déjà
+  - C'est sauvegarder (open en mode "w") qui crée le fichier, mais pas le dossier ; charger, sans fichier, renvoie une liste vide
+  - Un environnement virtuel ne se déplace pas : on le supprime et on le recrée
+  - python agenda.py > avant.txt envoie l'affichage dans un fichier au lieu de l'écran
+- Temps réel (à peu près) :
+  - Partie A (18 h 00 – 19 h 04) : reprise 5 min · chevauchements et remise d'aplomb 22 min · cours 8 min · rangement 6 min · passerelle modules 21 min · exemple_agenda.json 2 min
+  - Partie B (19 h 05 – 20 h 00) : atelier découper 37 min · passerelle dossiers 7 min · atelier clone neuf 11 min
+- Écarts par rapport au planning :
+  - Parties A et B enchaînées : pas de notes ni de commit en fin de partie A, pas de reprise en partie B
+  - 2 h environ au lieu de 3 h ; cours plus court que prévu (8 min au lieu de 20)
+  - Chevauchements (facultatif) faits en séance, en plus d'une vingtaine de minutes avant
+  - Hors planning : rangement des dossiers, 6 min
+  - Carte des appels : une flèche oubliée (reste → occurrences) ; premier plan de découpage avec un aller-retour entre deux fichiers
+  - exemple_agenda.json oublié dans le premier commit
+- Questions et points en suspens :
+  - temps.py, ligne 57 : le print(entree) de chevauchement sert-il encore ?
+  - chevauchement renvoie True ou False : comment saurais-tu quelles entrées se chevauchent ? Le planning attend « Dentiste et Appel banque » le 24
+  - chevauchement promet « les entrées d'une même personne » : où vérifie-t-elle la personne ? Et sa docstring dit-elle ce qu'elle renvoie ?
+  - chevauchement : trois if font tous chev = True ; un seul pourrait-il suffire ? Facultatif : quand deux créneaux ne se chevauchent-ils pas ?
+  - sauvegarder : si chemin vaut juste "agenda.json", que donne os.path.dirname(chemin), et que fait alors os.makedirs ?
+  - Docstring de sauvegarder : agenda est-il un dictionnaire ?
+  - agenda.py et temps.py : chaque nom importé depuis datetime sert-il encore ?
+  - ajouter_entree : son paramètre ressources porte le nom du module ressources ; que se passerait-il si elle voulait appeler ressources.reste ?
+  - Les « Utilise json » des docstrings de sauvegarder et charger : à qui servent-ils ?
+  - Séance 3 : l'énergie par personne. Facultatif : le bilan du mois, l'idée anti-doublon
