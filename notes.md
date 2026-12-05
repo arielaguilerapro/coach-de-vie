@@ -263,3 +263,70 @@
   - ajouter_entree : son paramètre ressources porte le nom du module ressources ; que se passerait-il si elle voulait appeler ressources.reste ?
   - Les « Utilise json » des docstrings de sauvegarder et charger : à qui servent-ils ?
   - Séance 3 : l'énergie par personne. Facultatif : le bilan du mois, l'idée anti-doublon
+
+## Samedi 5 décembre
+- Début : 15 h 52 (mise en place), travail à partir de 16 h 06 · Fin : 19 h 05
+- Séance 2 (3 h prévues, en deux parties de 1 h 30) : parties A et B séparées par une pause d'une dizaine de minutes. Notes écrites par Claude à ma demande
+- Fait :
+  - Pas de git pull : le dernier push venait de ce PC
+  - Cours OpenClassrooms « Adoptez les API REST » : P1C2, P2C2 et P2C3
+  - .venv vérifié : il est bien dans coach-de-vie (Python 3.15.2)
+  - pip install requests python-dotenv, puis pip freeze : 6 paquets. requirements.txt à la racine, fait avec > (donc en UTF-16), réenregistré en UTF-8 par Claude. Commit « ajout de requirements.txt pour installation de requests et python-dotenv », avec les notes de mercredi
+  - Cours Datanovia « Requêtes HTTP et API en Python avec requests », exercice compris (à confirmer)
+  - Exemple api.example.com lancé : ConnectionError, l'adresse n'existe pas
+  - Bot Telegram créé avec BotFather. /start envoyé à mon bot, deux fois, donc deux update_id. chat_id trouvé avec getUpdates
+  - .env à la racine, avec TELEGRAM_JETON et TELEGRAM_CHAT_ID. git status ne le montre pas
+  - Passerelle .env : os.getenv de USERNAME, de TELEGRAM_CHAT_ID (None) et avec « absente », puis load_dotenv : les variables de .env apparaissent, en texte (str)
+  - Atelier : messagerie.py, avec envoyer(texte). load_dotenv, requests.get vers sendMessage avec params et timeout, puis data["ok"] décide. En cas d'échec, la description de Telegram s'affiche
+  - raise_for_status retiré : avec un 400, il sautait à l'except avant que la description soit lue
+  - Comparaison corrigée : data["ok"] is False, et non == "False"
+  - Test 1 : True, message envoyé. Test 2, faux chat_id : False et la description de Telegram (à confirmer)
+  - Bon chat_id remis dans .env, vérifié par un dernier test 1 : il fonctionne
+  - Contrôles de fin : Ctrl+Maj+F sur le début du jeton, rien en dehors de .env ; git status montre messagerie.py et notes.md, pas .env
+- Compris :
+  - git pull ne sert à rien si le dernier push vient de ce PC. Le garder par réflexe quand j'alterne avec le PC du travail
+  - (.venv) en début de ligne dit quel environnement est activé ; le chemin après PS dit dans quel dossier je suis. pip install va dans l'environnement activé, quel que soit le dossier ; git, python agenda.py et les fichiers créés dépendent du dossier
+  - Un fichier hors du dépôt (dans Informatique) n'est pas vu par git et n'arrive jamais sur l'autre PC
+  - pip freeze liste les paquets de l'environnement activé avec leur version (nom==version), sans pip lui-même
+  - > crée le fichier, ou l'écrase, avec ce que la commande aurait affiché. Dans PowerShell, il écrit en UTF-16, que GitHub lit mal : un fichier à committer se crée dans VS Code
+  - Deux pannes différentes. Le serveur répond avec une erreur (404, 400) : requests.get ne dit rien, le code est dans r.status_code, et r.json() donne la page d'erreur. Aucun serveur ne répond (adresse inconnue, pas de réseau) : requests.get lève ConnectionError tout seul
+  - raise_for_status() lève une erreur si le code vaut 400 ou plus. except requests.RequestException as err attrape les deux pannes : il ne crée pas d'erreur, il les récupère
+  - api.example.com est une adresse réservée aux exemples : personne n'y répond
+  - Lenteur du premier essai : la recherche de l'adresse dans l'annuaire d'internet (DNS). Windows garde la réponse quelques minutes. Le timeout ne compte que l'attente d'un serveur muet, et il a sa propre exception
+  - /start se dit à son propre bot. Chaque message reçu par le bot est une update, avec son numéro (update_id) ; le chat_id est celui de la conversation
+  - git status ne montre que les fichiers nouveaux ou modifiés que git surveille : .env, ignoré, n'y apparaît pas. git status --ignored le montre
+  - Variables d'environnement : une liste que Windows donne au programme (USERNAME = mon nom de session). os.getenv lit cette liste, pas le fichier .env
+  - load_dotenv() lit .env et ajoute ses lignes à l'environnement du programme, le temps qu'il tourne. Elle renvoie True si elle a chargé quelque chose, et ne remplace pas une variable qui existe déjà. En python -i, elle cherche .env à partir du dossier où je l'ai lancé
+  - Les variables d'environnement sont toujours du texte, comme les mots de sys.argv
+  - python -i n'affiche rien quand la valeur vaut None. os.getenv("NOM", "absente") renvoie "absente" si la variable n'existe pas
+  - load_dotenv sans parenthèses, c'est la fonction ; load_dotenv(), c'est ce qu'elle renvoie. Un appel dans un if est un vrai appel
+  - params={...} : requests fabrique la partie de l'adresse après le ?
+  - Un return dans le try fait sortir de la fonction : le else du try n'est jamais atteint
+  - Telegram répond toujours avec ok (True ou False), et avec description quand c'est False : c'est data["ok"] qu'il faut vérifier, pas raise_for_status
+  - Le false du JSON devient le booléen False en Python, pas le texte "False" : False == "False" vaut False
+  - Après une modification de messagerie.py ou de .env : exit() et relancer python -i. Un module importé n'est pas relu, et load_dotenv ne remplace pas une variable déjà chargée
+  - Les messages d'erreur de requests contiennent l'adresse complète, jeton compris : le masquer avant de partager une erreur
+- Temps réel (à peu près) :
+  - Mise en place (15 h 52 – 16 h 06) : 14 min
+  - Partie A (16 h 06 – 17 h 29) : reprise 5 min · cours API OpenClassrooms 30 min · installation, pip freeze et requirements.txt 10 min · cours Datanovia 40 min
+  - Pause (17 h 29 – 17 h 40 environ)
+  - Partie B (17 h 40 environ – 19 h 05) : reprise, bot Telegram et .env 20 min · passerelle .env 16 min, traduction de la doc comprise · atelier premier message 47 min
+- Écarts par rapport au planning :
+  - 14 min de mise en place avant de commencer
+  - requirements.txt fait avec >, malgré le planning : réparé. Commit groupé avec les notes de mercredi
+  - Partie A finie à 17 h 29, 6 min avant l'heure prévue, sans commit (rien à committer) ni notes
+  - Cours Datanovia : 40 min au lieu de 35
+  - Passerelle HTTP : non faite (à confirmer)
+  - Page python-dotenv en anglais trop difficile : traduite en français par Claude
+  - Atelier premier message : 47 min au lieu de 25 (raise_for_status, puis "False" en texte). Une dizaine de minutes perdues sur des numéros de ligne périmés de Claude
+  - Fin de l'atelier à 19 h 05, comme prévu ; contrôles de fin et commit faits ensuite, vers 19 h 25
+- Questions et points en suspens :
+  - Avant la séance 3 : messagerie.py et ces notes sont-ils bien sur GitHub (push) ?
+  - messagerie.py, ligne 8 : id est déjà le nom d'une fonction de Python. Que risques-tu à l'écraser, et quel nom dirait mieux ce que contient la variable ?
+  - messagerie.py, lignes 17 et 18 : err n'est jamais utilisé, et le f-string de la ligne 18 n'a pas d'accolades. Que voudrais-tu afficher en cas de panne réseau, sachant que err contient l'adresse avec le jeton ?
+  - messagerie.py, ligne 13 : que se passerait-il si la réponse de Telegram n'avait pas de clé description ?
+  - messagerie.py, ligne 6 : si .env existe mais que la ligne TELEGRAM_JETON manque, que vaut jeton, et que répondra Telegram ?
+  - messagerie.py, ligne 6 : load_dotenv() renvoie déjà True ou False. Le « is True » est-il nécessaire ? (facultatif)
+  - pip freeze : d'où viennent certifi, charset-normalizer, idna et urllib3, que je n'ai pas demandés ?
+  - Avec une faute dans le jeton ou dans « sendMessage », Telegram renvoie-t-il encore la clé ok ? (à tester dans le navigateur)
+  - Toujours ouvertes depuis mercredi : les questions du 2 décembre (chevauchement, sauvegarder avec "agenda.json", docstrings, imports de datetime, paramètre ressources de ajouter_entree)
