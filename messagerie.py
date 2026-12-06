@@ -12,14 +12,14 @@ def envoyer(texte):
             if data["ok"] is False:
                 print(f"Il y a eu une erreur: {data['description']}\n") 
                 if r.status_code == 400:
-                    print("Demande incorrecte")
+                    print("Demande incorrecte, vérifiez l'identifiant du chat ID")
                 if r.status_code == 401:
-                    print("Jeton refusé")
+                    print("Jeton API refusé")
                 return False
             else:
                 return True
         except requests.RequestException:
-                print(f"Il y a eu une erreur réseau")
+                print(f"Il y a eu une erreur réseau, vérifiez la connexion internet")
                 return False
     else:
         print("Pas de fichier .env trouvé")

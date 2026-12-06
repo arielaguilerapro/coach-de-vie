@@ -330,3 +330,122 @@
   - pip freeze : d'où viennent certifi, charset-normalizer, idna et urllib3, que je n'ai pas demandés ?
   - Avec une faute dans le jeton ou dans « sendMessage », Telegram renvoie-t-il encore la clé ok ? (à tester dans le navigateur)
   - Toujours ouvertes depuis mercredi : les questions du 2 décembre (chevauchement, sauvegarder avec "agenda.json", docstrings, imports de datetime, paramètre ressources de ajouter_entree)
+
+## Dimanche 6 décembre
+**L'essentiel** (à relire en premier)
+- Objectif de la semaine atteint : `python agenda.py aujourdhui` envoie l'agenda du jour sur mon téléphone, et les trois pannes (réseau, jeton refusé, .env absent) donnent un message clair au lieu de planter
+- Énergie par personne : reste a un paramètre facultatif a_qui (None = tout le monde). L'argent est commun et se reporte d'un jour à l'autre ; l'énergie est personnelle et repart à 10 chaque matin
+- Pièges du jour : sys.argv compte le nom du fichier ; status_code est un nombre (401, pas "401") ; une variable ne doit pas porter le nom d'un outil de Python (date, id)
+- À reprendre en semaine 4 : les trois questions « à reprendre » en bas de ces notes
+
+- Début : 10 h 35 · Fin : 14 h 55 environ (à confirmer)
+- Séance 3 (4 h prévues, en deux parties de 2 h) : partie A de 10 h 35 à 12 h 24, sans pause ; repas de 12 h 24 à 13 h 26 ; partie B à partir de 13 h 26. Notes écrites par Claude à ma demande
+- Fait :
+  - Reprise : notes de samedi relues
+  - Passerelle textes et dates : \n, "\n".join(...), texte +=, len, date.today(), str(date.today()), strftime
+  - Jeu de test : randonnée d'Alex ajoutée avec ajouter_entree (ligne donnée par Claude à ma demande), 12 entrées
+  - Affichage décalé dans python -i : parade proposée, la variable PYTHON_BASIC_REPL (essayée ? à confirmer)
+  - Atelier énergie par personne : reste ne garde que les entrées de a_qui quand une personne est donnée ; est_trop_chargee transmet la personne ; afficher_semaine vérifie chaque personne une seule fois par jour, avec une liste vidée à chaque nouveau jour et not in. Le 24 n'est plus signalé, le 26 l'est pour moi, reste donne toujours 1 626 € au 30 novembre. Commit « énergie par personne »
+  - Atelier message du jour : message_du_jour(agenda, jour) renvoie le texte (date, entrées triées avec pour qui, reste à vivre en €, mon énergie sur 10, « journée trop chargée », « Rien de prévu ») ; afficher_journee se contente de l'afficher. Les cinq jours du tableau sont conformes. Commit « fin séance 3 partie 1 »
+  - Atelier commande aujourdhui : sys.argv, date du jour avec str(date.today()), envoi avec messagerie.envoyer, message dans le terminal, ligne d'aide pour un autre mot. Message reçu sur mon téléphone
+  - Facultatif fait : python agenda.py jour AAAA-MM-JJ, avec le contrôle de la taille d'abord, puis strptime dans un try / except / else
+  - Passerelle erreurs réseau : wifi pas coupé, simulé avec une adresse inexistante (api.example.com) : ConnectionError, avec NameResolutionError dans le texte. Jeton abîmé dans python -i : 401, ok à False, « Unauthorized »
+  - Atelier envoyer sans planter : id renommé identifiant ; messages en français selon la panne (400 : vérifier le chat ID ; 401 : jeton refusé ; réseau : vérifier la connexion ; .env absent). Trois tests : .env renommé, jeton changé, wifi coupé. Commit « envoyer sans planter »
+  - Jeu de test : semaine, messages du jour, envoyer("Bonjour depuis Python") reçu, non-régression de la semaine 2 (1 626, 2 354 et 1 704 € ; 2027-02-31 refusée), python ressources.py muet. Une partie lancée par Claude
+  - Publication : README.md réécrit par Claude d'après mon plan (installation, .env avec de fausses valeurs, commandes, jeu de test) ; exemple_agenda.json à jour avec Copy-Item (12 entrées)
+- Réponses aux questions de samedi :
+  - Push de samedi : fait, le 5 décembre à 19 h 30
+  - id : renommé identifiant. Le piège s'est vu pour de vrai : renommé en i, la ligne suivante utilisait encore id, la fonction de Python, et Telegram a répondu « chat not found »
+  - err : n'est plus affiché. Le message de panne réseau est en français et ne contient pas le jeton
+  - pip freeze : certifi, charset-normalizer, idna et urllib3 sont les dépendances de requests, installées avec lui
+  - Jeton faux : Telegram renvoie bien la clé ok (False), avec le code 401 et « Unauthorized »
+  - Toujours ouvertes : le jeton à None si la ligne TELEGRAM_JETON manque, la clé description, le « is True » ; les questions du 2 décembre
+- Compris :
+  - "\n".join(liste) met \n entre les textes, pas après le dernier. Un \n compte pour un caractère dans len
+  - python -i montre une valeur comme on l'écrit dans le code (guillemets, \n en toutes lettres) ; print l'affiche pour un humain
+  - date.today() donne un objet date ; str(date.today()) donne "AAAA-MM-JJ", le format de mon agenda ; strftime fait l'inverse de strptime. %d, %m, %Y sont des codes de format ; .day, .month, .year sont des attributs
+  - Un paramètre facultatif à None veut dire « pas de filtre », comme date_depart
+  - pour_qui est une clé de l'entrée, pas de la ressource
+  - L'astuce de la variable jour marche parce que la liste est triée par date : les entrées d'un même jour se suivent. Celles d'une même personne, non : il faut une liste des personnes déjà vérifiées
+  - in teste si une valeur est dans une liste ; not in, l'inverse. « x in liste is False » s'enchaîne comme a < b < c et n'est jamais vrai
+  - [10:] garde l'espace qui sert à reconstruire « date heure » ; [11:] est plus propre pour l'affichage
+  - Une fonction qui renvoie (return) peut servir à afficher, à envoyer ou à tester ; une fonction qui affiche (print) renvoie None
+  - sys.argv contient le nom du fichier : len vaut 1 sans mot, 2 avec un mot ; « python agenda.py jour 2026-11-24 » donne les indices 0, 1 et 2. Un print(sys.argv) provisoire montre la liste
+  - return n'existe que dans une fonction : ailleurs, SyntaxError, et tout le fichier est refusé. Le else d'un try s'exécute quand aucune erreur n'a été levée
+  - strptime accepte 2026-1-5 ; or mon agenda compare des dates écrites en texte. La taille 10 sert à refuser ces dates
+  - Pas de réseau : requests lève une ConnectionError (la NameResolutionError de urllib3 est emballée dedans) ; except requests.RequestException attrape toutes les pannes réseau. Jeton refusé : Telegram répond, sans erreur Python : 401, ok à False
+  - raise_for_status() transforme un 400 ou un 401 en erreur Python ; status_code est juste un nombre qu'on lit
+  - Quand requests.get lève une erreur, r n'existe pas : l'erreur est dans err. Le texte de err contient l'adresse, donc le jeton : afficher mon propre message
+  - load_dotenv cherche .env dans le dossier du script, puis dans les dossiers parents, jamais dans un dossier voisin
+  - python -i : pour une ligne à la fois ; pour un essai de plusieurs lignes, un petit fichier
+  - Pour tester : ce que je tape, ce que j'attends, ce que j'obtiens. python -i agenda.py pour appeler une fonction après le script
+  - pip install -r requirements.txt installe la liste du fichier ; Copy-Item copie un fichier sans le piège UTF-16 du >
+- Temps réel (à peu près) :
+  - Partie A (10 h 35 – 12 h 24) : reprise 10 min · passerelle 10 min · énergie par personne 55 min, avec la randonnée et le bug du terminal · message du jour 30 min · finitions et commit 5 min
+  - Repas (12 h 24 – 13 h 26)
+  - Partie B (13 h 26 – 14 h 55 environ) : reprise 3 min · commande aujourdhui 12 min · facultatif jour 17 min · passerelle erreurs réseau 12 min · envoyer sans planter 13 min · jeu de test 5 min · publication 5 min · notes et bilan (à compléter)
+- Écarts par rapport au planning :
+  - Pas de pause en partie A : remplacée par le repas entre les deux parties
+  - Énergie par personne : 55 min au lieu de 25 (comprendre argent commun et énergie personnelle, puis la liste des personnes dans afficher_semaine)
+  - Plus rapide que prévu : message du jour 30 min au lieu de 45, commande aujourdhui 12 au lieu de 20, envoyer sans planter 13 au lieu de 25
+  - Facultatif jour fait en séance
+  - Passerelle : wifi pas coupé, simulé avec une adresse inexistante ; coupé pour le test de l'atelier
+  - Faits par Claude à ma demande : la ligne ajouter_entree, le README, une partie du jeu de test
+  - Fin vers 14 h 55 au lieu de 15 h 26 (à confirmer)
+- Questions et points en suspens :
+  - À reprendre en semaine 4 :
+    - messagerie.py, ligne 7 : si .env existe mais que la ligne TELEGRAM_JETON manque, jeton vaut None. Que répond Telegram, ni 400 ni 401, et quel message vois-tu ?
+    - agenda.py, ligne 145 : si charger renvoie None (fichier abîmé), que se passe-t-il avec aujourdhui ou jour ?
+    - sauvegarder : si chemin vaut juste "agenda.json", que donne os.path.dirname(chemin), et que fait os.makedirs avec ce résultat ? (depuis le 2 décembre)
+  - Ménage, facultatif :
+    - agenda.py, ligne 135 : message_du_jour recalcule le seuil (< 0) au lieu d'appeler est_trop_chargee. Si le seuil change un jour, combien d'endroits modifier ?
+    - message_du_jour n'a pas de docstring ; celles de reste et est_trop_chargee ne parlent pas de a_qui
+    - agenda.py, lignes 154 et 170 : l'envoi est écrit deux fois, et la ligne d'aide trois fois (159, 177, 179). Une fonction ? L'aide pourrait aussi citer jour
+    - agenda.py, lignes 167 et 175 : « rien n'a été ajouté » vient du copier-coller
+    - agenda.py, ligne 128 : les entrées sans heure, comme le Loyer, commencent par un espace dans le message. Pourquoi ? Et la ligne 103 d'afficher_semaine pourrait-elle prendre [11:] ?
+    - agenda.py, ligne 86 : la variable personne contient une liste. Quel nom le dirait ?
+    - agenda.py, ligne 4 : timedelta sert-il encore ?
+    - agenda.py, ligne 130, et messagerie.py, ligne 22 : des f-strings sans accolades. Le f sert-il ?
+    - ressources.py, lignes 17 à 22 : les deux branches répètent la même addition. Une seule condition pourrait-elle suffire ?
+    - ressources.py, ligne 26 : sans personne, est_trop_chargee compte l'énergie de tout le monde. A-t-elle encore un sens ?
+    - messagerie.py, lignes 14 et 16 : deux if pour des cas qui s'excluent. Un elif ?
+    - messagerie.py, ligne 13 : la description anglaise s'affiche encore avant ton message en français. Est-elle utile ?
+    - messagerie.py, ligne 6 : le « is True » est-il nécessaire ? Et ligne 13 : que se passerait-il sans clé description ?
+    - Du 2 décembre : chevauchement (étape 3, bonus), les docstrings de sauvegarder (« dictionnaire », « Utilise json »), le paramètre ressources d'ajouter_entree qui porte le nom du module
+
+## Bilan de la semaine 3 · Quête 3 « Parler aux API »
+**Objectif atteint** : le 6 décembre vers 13 h 40, `python agenda.py aujourdhui` a envoyé l'agenda du jour sur mon téléphone.
+
+**Les cinq cases de la quête**
+- ✅ Le code est rangé en modules, sans import circulaire, et python agenda.py affiche la même semaine qu'avant (mercredi)
+- ✅ Un clone neuf du dépôt démarre sans planter (mercredi)
+- ✅ python agenda.py aujourdhui envoie l'agenda du jour, le reste à vivre et mon énergie prévue (dimanche)
+- ✅ Sans réseau, avec un jeton faux ou sans .env, un message clair au lieu d'un plantage (dimanche)
+- ⏳ Le jeton n'apparaît ni dans le code ni sur GitHub, et le README explique l'installation et le .env : README fait ; restent le push et git grep
+
+Quand la dernière case est cochée, la quête 3 est validée : ma barre XP passe à 300.
+
+**Ce que je sais faire maintenant**
+- Ranger un programme en modules : un fichier qui lance et affiche, des modules qui calculent
+- Lire les mots de la ligne de commande avec sys.argv
+- Appeler une API avec requests et lire sa réponse JSON
+- Garder un secret hors du code, dans .env, et hors de GitHub
+- Distinguer deux pannes : le serveur ne répond pas (une exception) ou il répond non (ok à False, 401, 400)
+- Construire un texte et le renvoyer, pour l'afficher ou l'envoyer
+
+**Mon rythme**
+
+| Séance | Prévu | Réel |
+|---|---|---|
+| Mercredi 2 décembre | 3 h | 2 h environ, parties A et B enchaînées |
+| Samedi 5 décembre | 3 h | 3 h, plus 20 min de contrôles et de commit |
+| Dimanche 6 décembre | 4 h | 3 h 20 environ, plus 1 h de repas entre les parties |
+| **Semaine** | **10 h** | **8 h 30 environ** |
+
+- Ce qui prend du temps : une logique nouvelle (l'énergie par personne, 55 min au lieu de 25 ; le premier message Telegram, 47 min au lieu de 25)
+- Ce qui va vite : assembler des fonctions qui marchent déjà (message du jour, commande aujourdhui, pannes : toujours plus vite que prévu)
+- Mes pièges récurrents, à surveiller pour le boss : les indices (sys.argv compte le nom du fichier, deux fois cette semaine) ; texte contre valeur ("False", "401") ; un nom qui en écrase un autre (date, id)
+
+**Pour la semaine 4**
+- Les trois questions « à reprendre » des notes de dimanche
+- Au programme : Gemini Flash-Lite, qui transforme « dentiste jeudi 15 h » en entrée d'agenda, puis le boss 1 le 13 décembre : sans IA et en 45 minutes, un script qui appelle une API, lit le JSON, écrit un CSV et gère une erreur réseau
