@@ -91,6 +91,7 @@ def afficher_semaine(agenda, premier_jour, dernier_jour):
     print(f"Semaine du {premier_jour} au {dernier_jour}")
     semaine = []
     jour = ""
+    personne = []
     for entree in agenda:
         heure = entree["debut"][10:]
         for date_entree in temps.occurrences(entree, premier_jour, dernier_jour):
@@ -101,9 +102,12 @@ def afficher_semaine(agenda, premier_jour, dernier_jour):
     for entree in semaine:
         if(entree["debut"][:10] != jour):
             jour = entree["debut"][:10]
+            personne = []
             print(f"- {jour}")
-            if ressources.est_trop_chargee(semaine, jour) is True:
-                print("La journée est trop chargée !")
+        if entree["pour_qui"] not in personne:
+            personne.append(entree["pour_qui"])
+            if ressources.est_trop_chargee(semaine, jour, entree["pour_qui"]) is True:
+                print(f"La journée est trop chargée pour {entree["pour_qui"]} !")
         print(f"{entree['debut'][10:]} {entree['titre']} ({entree['type']}, {entree['pour_qui']})", end=" ")
         for ress in entree["ressources"]:
             print(f"{ress['nom']} {ress['quantite']}", end=" ")
