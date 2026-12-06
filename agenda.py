@@ -1,7 +1,8 @@
 import json
 import os
+import sys
 from datetime import datetime, date, timedelta
-import temps, ressources
+import temps, ressources, messagerie
 
 def sauvegarder(agenda, chemin):
     """
@@ -140,8 +141,39 @@ def message_du_jour(agenda, jour):
     return message
    
 if __name__ == "__main__":
-    agenda = charger("donnees/agenda.json")
 
-    if agenda is not None:
-        afficher_semaine(agenda, "2026-11-23", "2026-11-29")
-        sauvegarder(agenda, "donnees/agenda.json")
+    agenda = charger("donnees/agenda.json")
+    if len(sys.argv) == 1:
+        if agenda is not None:
+            afficher_semaine(agenda, "2026-11-23", "2026-11-29")
+            sauvegarder(agenda, "donnees/agenda.json")
+    elif len(sys.argv) == 2:
+        if sys.argv[1] == "aujourdhui":
+            auj = str(date.today())
+            msg = message_du_jour(agenda, auj)
+            if messagerie.envoyer(msg) is True:
+                print("Le message a été envoyé")
+            else:
+                print("Echec dans l'envoi du message")
+        else:
+            print("Commandes disponibles :\nagenda.py\nagenda.py aujourdhui")
+    elif len(sys.argv) == 3:
+        if sys.argv[1] == "jour":
+            jr = sys.argv[2]
+            if len(jr) == 10:
+                try:   
+                    datetime.strptime(jr,"%Y-%m-%d")
+                except ValueError:
+                    print(f"La date \"{jr}\" n'est pas valide, rien n'a été ajouté")
+                else:      
+                    msg = message_du_jour(agenda, jr)
+                    if messagerie.envoyer(msg) is True:
+                        print("Le message a été envoyé")
+                    else:
+                        print("Echec dans l'envoi du message")
+            else:
+                print(f"La date \"{jr}\" n'est pas valide, rien n'a été ajouté")
+        else:
+            print("Commandes disponibles :\nagenda.py\nagenda.py aujourdhui")
+    else:
+        print("Commandes disponibles :\nagenda.py\nagenda.py aujourdhui")
