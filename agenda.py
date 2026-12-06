@@ -68,20 +68,11 @@ def ajouter_entree(agenda, titre, type_entree, debut, pour_qui, ressources=None,
     
 def afficher_journee(agenda, jour):
     """
-    Affiche les entrées d'un jour, triées par heure
+    Affiche les entrées d'un jour, triées par heure, le reste à vivre en euros à ce jour, et l'énergie prévue pour moi en fin de journée
     Paramètres : l'agenda et le jour demandé
     Ne retourne rien
     """
-    planning = []
-    for entree in agenda:
-        heure = entree["debut"][10:]
-        for date_entree in temps.occurrences(entree, jour, jour):
-            entree_c = entree.copy()
-            entree_c["debut"] = date_entree + heure
-            planning.append(entree_c)
-
-    planning.sort(key=temps.debut)
-    print(planning)
+    print(message_du_jour(agenda, jour))
 
 def afficher_semaine(agenda, premier_jour, dernier_jour):
     """
@@ -113,6 +104,40 @@ def afficher_semaine(agenda, premier_jour, dernier_jour):
             print(f"{ress['nom']} {ress['quantite']}", end=" ")
         print()
 
+def message_du_jour(agenda, jour):
+
+    """
+    Crée un str avec le message du jour : les entrées d'un jour, triées par heure, le reste à vivre en euros à ce jour, et l'énergie prévue pour moi en fin de journée
+    Paramètres : l'agenda et le jour demandé
+    Retourne message
+    """
+
+    message = f"Agenda du {jour}\n"
+    planning = []
+
+    for entree in agenda:
+        heure = entree["debut"][10:]
+        for date_entree in temps.occurrences(entree, jour, jour):
+            entree_c = entree.copy()
+            entree_c["debut"] = date_entree + heure
+            planning.append(entree_c)
+    planning.sort(key=temps.debut)
+    if len(planning) > 0:
+        for entree in planning:
+            message += f"{entree['debut'][11:]} {entree['titre']} ({entree['pour_qui']})\n"
+    else:
+        message += f"Rien de prévu\n"
+
+    argent = ressources.reste(agenda, "argent", jour, 420)
+    message += f"Reste à vivre ce soir : {argent} €\n"
+    energie = ressources.reste(agenda, "énergie", jour, 10, jour, "moi")
+    if energie < 0:
+        message += f"Énergie prévue pour moi : {energie} / 10\n"
+        message += f"La journée est trop chargée !"
+    else:
+        message += f"Énergie prévue pour moi : {energie} / 10"
+    
+    return message
    
 if __name__ == "__main__":
     agenda = charger("donnees/agenda.json")
