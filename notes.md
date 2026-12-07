@@ -449,3 +449,86 @@ Quand la dernière case est cochée, la quête 3 est validée : ma barre XP pass
 **Pour la semaine 4**
 - Les trois questions « à reprendre » des notes de dimanche
 - Au programme : Gemini Flash-Lite, qui transforme « dentiste jeudi 15 h » en entrée d'agenda, puis le boss 1 le 13 décembre : sans IA et en 45 minutes, un script qui appelle une API, lit le JSON, écrit un CSV et gère une erreur réseau
+
+## Lundi 7 décembre
+**L'essentiel** (à relire en premier)
+- Les trois points en suspens de la semaine 3 sont réglés : jeton ou identifiant absent de .env, agenda abîmé, sauvegarder avec un chemin sans dossier
+- L'agenda du jour part tout seul chaque matin : tâche « Agenda du matin » du Planificateur de tâches (Python de .venv, « Commencer dans » = le dossier coach-de-vie)
+- Premier appel à Gemini depuis Python : 200, texte du modèle trouvé en descendant clé par clé dans la réponse, et une réponse en JSON imposé devient un dictionnaire avec json.loads
+- Pièges du jour : "False" entre guillemets est un texte, False est un booléen ; un texte vide '' n'est pas None ; une liste se lit avec des indices (TypeError si on lui donne une clé) ; ne pas appeler une variable json
+- À reprendre en séance 2 : les questions « Pour la séance 2 » en bas de ces notes
+
+- Début : 10 h 04 · Fin : 12 h 25
+- Séance 1 (3 h prévues, en deux parties de 1 h 30) : partie A de 10 h 04 à 11 h 08 ; partie B enchaînée de 11 h 07 à 12 h 16, sans pause ; commit et notes ensuite. Notes écrites par Claude à ma demande
+- Fait :
+  - Reprise : pas de git pull (même PC qu'hier) ; « L'essentiel » et « Compris » relus ; dernière case de la quête 3 cochée
+  - Point 1, messagerie.py : sans la ligne TELEGRAM_JETON, jeton vaut None, la f-string écrit « None » dans l'adresse (botNone), et Telegram répond 404 « Not Found », ni 400 ni 401. Correction : un test is None juste après chaque os.getenv, pour le jeton et pour l'identifiant, avec un message qui dit ce qui manque dans .env et return False, avant tout appel à Telegram. Message ajouté pour le 404 : « Jeton API erroné »
+  - Point 2, agenda.py : le test agenda is not None entoure maintenant toutes les commandes, y compris celle de la séance 2 ; sinon « Rien n'est fait, rien n'est envoyé ». Test avec le dernier ] effacé : « Fichier abîmé » puis mon message, et le fichier n'est pas réécrit. Jeu de test remis avec Copy-Item
+  - Point 3, sauvegarder : os.path.dirname("agenda.json") donne '' et os.makedirs('') lève FileNotFoundError. Correction : makedirs seulement si le dossier n'est pas vide, et l'écriture dans tous les cas (premier essai : open dans le else, donc rien n'était écrit quand il y avait un dossier). Testé avec essai.json et dossier_essai/essai.json, puis supprimés
+  - Tâche planifiée « Agenda du matin » : tous les jours, programme = le Python de .venv, arguments = agenda.py aujourdhui, « Commencer dans » = le dossier coach-de-vie, exécution dès que possible si l'heure est manquée. Test avec « Exécuter » : message reçu sur mon téléphone, et « L'opération a réussi. (0x0) »
+  - Commit « premiere seance partie A semaine 4 » à 11 h 08
+  - Cours « parler à un modèle » : la page de Google s'affiche en anglais chez moi, résumé en français par Claude dans la conversation
+  - Clé Gemini créée dans AI Studio : elle commence par AQ. (nouveau format de Google ; les clés AIza sont refusées depuis septembre). Clé dans .env (GEMINI_API_KEY), essai_gemini.py dans .gitignore
+  - Passerelle premier appel : 200 ; clés status, steps et usage, parmi d'autres ; steps est une liste de 2 étapes : thought (la réflexion, avec une signature chiffrée), puis model_output (la réponse) ; texte du modèle trouvé niveau par niveau ; usage : 7 jetons d'entrée (prédit : un peu plus de 6), 10 de sortie, 17 au total ; deux lancements, deux réponses différentes ; clé abîmée : 401, « API key not valid », et r.json() est alors une liste
+  - Passerelle réponse en JSON : response_format dans le corps (type, mime_type, schema avec properties et required) ; le texte reçu est un str écrit au format JSON, json.loads en fait un dictionnaire. « jeudi » s'est retrouvé dans heure, et avec « dentiste jeudi », sans heure, heure vaut juste « jeudi »
+- Réponses aux questions du 6 décembre :
+  - Jeton à None si la ligne TELEGRAM_JETON manque : Telegram répond 404 (Not Found). Réglé, point 1
+  - Agenda abîmé avec aujourdhui ou jour : ça plantait dans message_du_jour (la boucle sur None). Réglé, point 2
+  - sauvegarder avec "agenda.json" : dirname donne '' et makedirs plante. Réglé, point 3
+  - PYTHON_BASIC_REPL : essayée, ça marche, et c'est permanent
+- Compris :
+  - os.getenv renvoie None quand la variable n'existe pas ; une f-string transforme None en texte « None »
+  - 404 : le serveur répond, mais la page demandée n'existe pas (un jeton qui n'a même pas la forme d'un jeton) ; 401 : le jeton a la bonne forme mais il est refusé ; ConnectionError : on n'atteint même pas le serveur
+  - Mieux vaut prévoir une erreur avant qu'elle arrive (tester le jeton ou le dossier avant l'appel) que l'attraper après
+  - os.path.dirname donne la partie dossier d'un chemin, sans le / final, et '' quand il n'y a pas de dossier ; os.makedirs crée le dossier, exist_ok=True évite l'erreur s'il existe déjà. Sous Windows, un chemin peut aussi s'écrire avec \
+  - [] est une liste vide (des crochets) ; { } est un dictionnaire (des accolades). L'agenda est une liste d'entrées
+  - python -i garde l'ancienne version du code tant qu'on ne le relance pas
+  - Le chemin donnees/agenda.json est lu depuis le dossier courant. Sans « Commencer dans », charger ne trouve pas le fichier, renvoie [] et le message part quand même, avec « Rien de prévu » : un message faux, sans aucune erreur
+  - Sous Linux, l'équivalent du Planificateur s'appelle cron : mêmes pièges (chemin complet de Python, dossier de départ), plus l'heure du serveur et le .env à copier à la main
+  - Un LLM reçoit un texte et produit la suite la plus probable. Il compte en jetons : environ 4 caractères par jeton, et le prix dépend des jetons d'entrée et de sortie
+  - POST envoie des données dans le corps de la requête (json=), GET demande seulement ; la clé part dans un en-tête (headers= reçoit un dictionnaire)
+  - .keys() donne seulement les noms des clés ; on lit une valeur avec ["clé"]. Pour descendre dans une réponse : ["clé"] pour un dictionnaire, [indice] pour une liste. Faire un dessin aide, et python -i permet d'explorer sans rappeler l'API
+  - Codes : 200, tout va bien ; à partir de 400, la demande pose problème ; à partir de 500, c'est le serveur
+  - La forme de la réponse change en cas d'erreur (une liste au lieu d'un dictionnaire) : vérifier status_code avant de lire le contenu, et try / except pour les pannes réseau
+  - Gemini ne répond pas deux fois pareil : tester ce qui doit rester stable (l'heure extraite) sur plusieurs essais, c'est le rôle du radar
+  - Un champ absent de required est facultatif, comme un paramètre = None. Le schéma impose la forme, pas le sens
+  - Ce qui arrive de l'extérieur (fichier, Internet) reste du texte tant qu'on ne l'interprète pas : json.load pour un fichier, r.json() pour une réponse, json.loads pour un texte
+- Temps réel (à peu près) :
+  - Partie A (10 h 04 – 11 h 08) : reprise 3 min · trois points 49 min (jeton 23, agenda abîmé 11, sauvegarder 15) · tâche planifiée 10 min · commit 2 min
+  - Partie B (11 h 07 – 12 h 16, enchaînée sans pause) : cours 11 min · clé Gemini 4 min · premier appel 36 min · réponse en JSON 18 min · commit et notes ensuite
+- Écarts par rapport au planning :
+  - Trois points : 49 min au lieu de 30 ; tâche planifiée : 10 min au lieu de 25. La marge de la partie A a absorbé le retard
+  - Pas de pause ni de reprise entre les parties A et B ; notes de la partie A reportées à la fin
+  - Cours : 11 min au lieu de 25, avec le résumé en français de Claude au lieu de la page de Google
+  - Clé Gemini : 4 min au lieu de 10 ; format AQ. au lieu de AIza (le planning n'était pas à jour)
+  - Premier appel : 36 min au lieu de 20 (headers=, puis les niveaux imbriqués de la réponse)
+  - Exemples du cours montrés par Claude à ma demande : la commande curl de Google, puis l'exemple de la recette, raccourci
+  - Fin à 12 h 25 au lieu de 13 h 05 : 2 h 21 au lieu de 3 h, sans pause
+  - Séance facultative prévue ce soir : valider mes acquis et nettoyer le code
+- Questions et points en suspens :
+  - Pour la séance 2 :
+    - essai_gemini.py, ligne 25 : hea est un dictionnaire, il ne vaut jamais None. Que faudrait-il tester pour repérer une clé absente ?
+    - essai_gemini.py, ligne 30 : si Gemini répond 401, ou si le réseau tombe, que se passe-t-il ? Où placer le test de status_code et le try / except dans saisie.py ?
+    - essai_gemini.py, ligne 30 : le texte est-il toujours à l'indice 1 de steps ? Et si Gemini répondait un jour sans étape de réflexion ?
+    - La consigne : comment imposer le format de l'heure, et que faire écrire quand l'heure manque ?
+  - Nouveaux, facultatifs :
+    - messagerie.py, lignes 8 et 12 : avec une ligne vide (TELEGRAM_JETON=), que vaut jeton ? None ou autre chose ? Quel message vois-tu ?
+    - messagerie.py, ligne 33 : si .env existe mais que toutes ses lignes sont commentées, le message est-il juste ?
+    - agenda.py, ligne 148 : si l'agenda est introuvable, que reçoit mon téléphone le matin ? Est-ce ce que je veux ?
+    - agenda.py, ligne 12 : dirname porte le nom d'une fonction de os.path. Pourquoi est-ce sans danger ici, contrairement à date et id ?
+    - agenda.py, ligne 10 : la docstring de sauvegarder parle d'un « dictionnaire ». Qu'est-ce que l'agenda, en vrai ?
+  - Ménage, facultatif (liste du 6 décembre, numéros de ligne mis à jour le 7) :
+    - agenda.py, ligne 138 : message_du_jour recalcule le seuil au lieu d'appeler est_trop_chargee. Si le seuil change, combien d'endroits modifier ?
+    - ressources.py : les docstrings de reste et est_trop_chargee ne parlent pas de a_qui
+    - agenda.py, lignes 158 et 174 : l'envoi est écrit deux fois, et la ligne d'aide trois fois (163, 181, 183). Une fonction ? L'aide pourrait aussi citer jour
+    - agenda.py, lignes 171 et 179 : « rien n'a été ajouté », alors que jour n'ajoute rien
+    - agenda.py, ligne 131 : pourquoi les entrées sans heure, comme le Loyer, commencent-elles par un espace ? La ligne 106 pourrait-elle prendre [11:] ?
+    - agenda.py, ligne 89 : personne contient une liste. Quel nom le dirait ?
+    - agenda.py, ligne 4 : timedelta sert-il encore ?
+    - agenda.py, ligne 133, et messagerie.py, ligne 30 : des f-strings sans accolades. Le f sert-il ?
+    - ressources.py, lignes 17 à 22 : les deux branches répètent la même addition. Une seule condition suffirait-elle ?
+    - ressources.py, ligne 26 : sans personne, est_trop_chargee compte l'énergie de tout le monde. A-t-elle encore un sens ?
+    - messagerie.py, lignes 20, 22 et 24 : trois if pour des cas qui s'excluent. Un elif ?
+    - messagerie.py, ligne 19 : la description anglaise est-elle encore utile avant mon message en français ? Et que se passerait-il sans clé description ?
+    - messagerie.py, lignes 6 et 18 : les « is True » et « is False » sont-ils nécessaires ?
+    - Du 2 décembre : chevauchement (étape 3, bonus), « Utilise json » dans les docstrings, et le paramètre ressources d'ajouter_entree (ligne 41), qui porte le nom du module
