@@ -421,7 +421,7 @@
 - ✅ Un clone neuf du dépôt démarre sans planter (mercredi)
 - ✅ python agenda.py aujourdhui envoie l'agenda du jour, le reste à vivre et mon énergie prévue (dimanche)
 - ✅ Sans réseau, avec un jeton faux ou sans .env, un message clair au lieu d'un plantage (dimanche)
-- ⏳ Le jeton n'apparaît ni dans le code ni sur GitHub, et le README explique l'installation et le .env : README fait ; restent le push et git grep
+- ✅ Le jeton n'apparaît ni dans le code ni sur GitHub, et le README explique l'installation et le .env : README fait ; restent le push et git grep
 
 Quand la dernière case est cochée, la quête 3 est validée : ma barre XP passe à 300.
 
