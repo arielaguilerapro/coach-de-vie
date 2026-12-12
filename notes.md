@@ -532,3 +532,73 @@ Quand la dernière case est cochée, la quête 3 est validée : ma barre XP pass
     - messagerie.py, ligne 19 : la description anglaise est-elle encore utile avant mon message en français ? Et que se passerait-il sans clé description ?
     - messagerie.py, lignes 6 et 18 : les « is True » et « is False » sont-ils nécessaires ?
     - Du 2 décembre : chevauchement (étape 3, bonus), « Utilise json » dans les docstrings, et le paramètre ressources d'ajouter_entree (ligne 41), qui porte le nom du module
+
+## Samedi 12 décembre
+**L'essentiel** (à relire en premier)
+- saisie.py est né : analyser(phrase, jour) envoie une consigne et un schéma à Gemini, et renvoie les neuf champs, ou None en cas de panne ; vers_entree(champs) en fait une entrée d'agenda
+- python agenda.py ajouter "…" ajoute l'entrée, la sauvegarde et l'affiche ; si Gemini ne répond pas, saisie à la main en quatre questions
+- Chaque appel affiche son coût au tarif payant : environ 0,0003 $ par phrase, 0 € pour moi au niveau gratuit
+- Pièges du jour : weekday() commence à 0 (lundi) ; une clé n'existe qu'une fois dans un dictionnaire ; ne pas appeler une variable type ; un texte vide '' n'est pas None ; input renvoie toujours un str ; "aucune" n'est pas None
+- À reprendre : les questions « Pour plus tard » en bas de ces notes
+
+- Début : 15 h 50 · Fin : 19 h 10 environ, notes et commit compris
+- Séance 2 (3 h prévues, en deux parties de 1 h 30), commencée à 15 h 50 au lieu de 13 h 19 à cause d'un contretemps : partie A de 15 h 50 à 17 h 49 ; partie B enchaînée de 17 h 52 à 19 h 02, sans pause ; notes écrites par Claude à ma demande
+- Fait :
+  - Reprise : les deux commits du 7 n'étaient pas sur GitHub, git push fait. Pas de séance bonus jeudi (pas travaillé ce jour-là)
+  - Cours « écrire une consigne » : les quatre points (instructions claires, contexte, exemples, format de sortie), résumés par Claude dans la conversation
+  - saisie.py : NOM_MODELE et ADRESSE_GEMINI en haut du module ; tout le reste dans analyser(phrase, jour), pour qu'un import saisie n'appelle pas Gemini
+  - Schéma : les neuf champs, tous dans required ; integer pour duree_min et montant ; enum pour type, energie et recurrence (pas pour pour_qui : un prénom ne se liste pas d'avance) ; des descriptions pour les formats (AAAA-MM-JJ, HH:MM, 0 plutôt qu'inventer)
+  - Test sans date dans la consigne : jour inventé (2023-11-16), durée de 30 min inventée, énergie qui change d'un appel à l'autre
+  - nom_du_jour(jour) : strptime, puis une liste de sept noms, avec weekday() comme indice
+  - Consigne en f-string sur plusieurs lignes : la tâche, la date de référence avec son nom, la phrase, puis les règles (type, jour, pour qui, énergie, valeurs par défaut). Les trois phrases du tableau : 3 sur 3
+  - Pannes dans analyser, chacune avec un message et return None : pas de .env, pas de clé, 401 (clé refusée), 404 (adresse ou nom du modèle), 429 (quota du jour), autre code (message avec le code), réseau coupé (try / except requests.RequestException), aucune étape model_output
+  - Le texte de la réponse : une boucle cherche l'étape dont le type vaut model_output, au lieu de compter sur l'indice 1 de steps
+  - vers_entree(champs) : debut (le jour seul, ou le jour et l'heure), 0 et « aucune » deviennent None, ressources (argent négatif sauf pour un revenu, puis énergie grâce au dictionnaire faible −2, moyenne −4, forte −6). Testé par Claude sur 5 phrases du radar : 5 sur 5
+  - Commit « semaine 4 seance 2 partie A » à 17 h 49, poussé sur GitHub
+  - Commande ajouter dans agenda.py (branche len(sys.argv) == 3) : analyser à la date du jour, vers_entree, ajouter_entree, sauvegarder, puis affichage de l'entrée. ajouter_entree renvoie maintenant True ou False. Test du coiffeur : 2027-03-20 10:00, moi, argent −25, énergie −2, sauvegardé. Jeu de test remis
+  - Ligne d'aide : une seule variable, COMMANDES_DISPONIBLES, utilisée aux trois endroits, qui cite aussi jour et ajouter (guillemets échappés avec \")
+  - Passerelle input : input renvoie un str ; int("80 €") lève une ValueError ; avec Entrée seule, on obtient '' (longueur 0), pas None
+  - Repli : si analyser renvoie None, « Pas de réponse de Gemini : saisie à la main », quatre questions (titre, type, début, pour qui), puis ajouter_entree, sauvegarde et affichage. Testé par moi avec la clé en commentaire et une clé fausse ; réseau coupé et agenda abîmé testés par Claude sur une copie de mon code
+  - Coût d'un appel, après chaque réponse 200 : jetons d'entrée × 0,30 $, plus jetons de sortie et de réflexion × 2,50 $, par million. Environ 0,30 $ pour 1 000 phrases
+- Réponses aux questions du 7 décembre :
+  - hea ne vaut jamais None : il faut tester os.getenv("GEMINI_API_KEY") avant de construire l'en-tête. Réglé
+  - 401 ou réseau coupé : tester status_code avant r.json(), puisque le corps d'une erreur n'a pas la même forme, et un try / except autour de requests.post. Réglé
+  - Le texte n'est pas forcément à l'indice 1 de steps : une boucle cherche l'étape model_output, où qu'elle soit. Réglé
+  - Format de l'heure : la description du schéma (HH:MM sur 24 h, ou « aucune ») et les valeurs par défaut écrites dans la consigne. Réglé
+- Compris :
+  - Un modèle n'a ni horloge ni calendrier : la date du jour fait partie du contexte à lui donner. Sans elle, il prend une date qui ressemble à celles de ses textes d'entraînement
+  - Les champs qui demandent un calcul (jour) ou un jugement (énergie) ratent plus souvent que ceux qu'on lit dans la phrase. Un succès ne prouve pas grand-chose : c'est le rôle du radar
+  - import exécute tout le module : le code qui appelle Gemini doit être dans une fonction
+  - required veut dire « Gemini doit toujours écrire ce champ », pas « obligatoire pour ajouter_entree ». Les valeurs par défaut sont décidées à un seul endroit, la consigne. Un enum ne permet que les valeurs que mon code sait traiter ; une description guide le modèle
+  - Une clé n'existe qu'une fois dans un dictionnaire : la seconde écrase la première
+  - weekday() donne 0 pour lundi et 6 pour dimanche : en Python, on compte presque toujours à partir de 0. Une liste ou un dictionnaire évite une cascade de if
+  - Une fonction renvoie toujours quelque chose : sans return, c'est None. Écrire return None quand même, pour la clarté. Une paire True / False dit si une action a réussi
+  - Seul 200 veut dire « réponse réussie ». Un réseau coupé ne donne aucun code : c'est l'except qui s'en charge. Un except sans nom d'erreur attrape tout, même les fautes de frappe, et les cache
+  - python -i n'affiche rien quand une fonction renvoie None : print(...) pour le voir
+  - Dans une chaîne, \" est un guillemet qui ne ferme pas la chaîne (on dit « échapper ») ; autre solution, entourer le texte de guillemets simples
+  - print termine par un retour à la ligne ; end=" " le remplace par une espace ; un print() vide termine la ligne
+  - git status ne montre que ce qui a changé ; git ls-files liste tous les fichiers suivis par git
+  - Les input vont dans le fichier qu'on lance : radar.py utilisera saisie.py sans personne devant l'écran
+  - Pour la récurrence, il faut None, pas « aucune » : occurrences teste is None, et une récurrence « aucune » ferait disparaître l'entrée de l'agenda
+- Temps réel (à peu près) :
+  - Partie A (15 h 50 – 17 h 49) : reprise 1 min · cours 6 min · saisie.py, consigne et schéma 1 h 25 (fonction 8, schéma 22, nom du jour 12, consigne 12, pannes 30) · champs à l'entrée 26 min · commit 3 min
+  - Partie B (17 h 52 – 19 h 02, enchaînée sans pause) : commande ajouter 30 min (avec la ligne d'aide) · passerelle input 4 min · repli 24 min (avec les tests) · coût 11 min · notes et commit ensuite
+- Écarts par rapport au planning :
+  - Début à 15 h 50 au lieu de 13 h 19 ; pas de séance bonus jeudi
+  - Atelier saisie.py : 1 h 25 au lieu de 45 min (le schéma, le nom du jour, et les pannes, qui reprenaient les questions du 7 décembre) ; champs à l'entrée : 26 min au lieu de 15
+  - Partie A : 2 h au lieu de 1 h 30 ; partie B enchaînée sans pause, en 1 h 10 au lieu de 1 h 30
+  - Commande ajouter : 30 min au lieu de 25 ; passerelle input : 4 min au lieu de 10 ; repli : 24 min au lieu de 25 ; coût : 11 min au lieu de 10
+  - Facultatif non fait : le montant dans le repli
+  - Total : 3 h 10 environ au lieu de 3 h, sans pause
+- Questions et points en suspens :
+  - Pour plus tard (rien d'obligatoire pour le boss) :
+    - saisie.py, ligne 115 : si Gemini répond sans réflexion, la clé total_thought_tokens existe-t-elle toujours dans usage ? Que se passerait-il sinon ?
+    - saisie.py, ligne 116 : que lit-on dans le terminal quand le coût s'affiche ? Sait-on que c'est un prix, et dans quelle monnaie ?
+    - saisie.py, ligne 122 : si le texte de Gemini n'était pas du JSON valide, mon except l'attraperait-il ?
+    - saisie.py, lignes 92 et 93 : combien de fois je lis la clé dans .env ? Et ligne 95, « trouvé » s'accorde avec quoi ?
+    - agenda.py, ligne 199 : que se passe-t-il si je tape « rdv » comme type dans le repli ? Faut-il vérifier les six types ?
+    - agenda.py, repli : le montant facultatif, avec Entrée pour passer, n'est pas fait
+    - agenda.py, lignes 191 à 195 et 205 à 206 : la sauvegarde et l'affichage sont écrits deux fois. Une fonction ?
+    - agenda.py : si je lance deux fois la même phrase, combien de dentistes ? Est-ce ce que je veux ?
+    - temps.py, occurrences : « sport tous les mardis » ajouté par Gemini apparaîtra-t-il dans python agenda.py ?
+  - La liste « Ménage, facultatif » du 7 décembre reste ouverte, sauf la ligne d'aide écrite trois fois, réglée aujourd'hui

@@ -2,7 +2,10 @@ import json
 import os
 import sys
 from datetime import datetime, date, timedelta
-import temps, ressources, messagerie
+import temps, ressources, messagerie, saisie
+
+COMMANDES_DISPONIBLES = "Commandes disponibles :\nagenda.py\nagenda.py aujourdhui\nagenda.py jour AAAA-MM-JJ\nagenda.py ajouter \"Une phrase exemple pour un ajout dans l'agenda\""
+
 
 def sauvegarder(agenda, chemin):
     """
@@ -42,7 +45,7 @@ def ajouter_entree(agenda, titre, type_entree, debut, pour_qui, ressources=None,
     """
     Permet d'ajouter une entrée à l'agenda
     Paramètres : l'agenda, le titre de l'entrée, le type d'entrée, la date et l'heure du début, pour qui, les ressources nécessaires, la durée de l'entrée et sa récurrence.
-    Ne retourne rien.
+    Retourne True si l'entrée a été ajouté à l'agenda, False si il y a eu une erreur et aucun ajout.
     """
     if ressources is None:
         ressources = []
@@ -53,10 +56,10 @@ def ajouter_entree(agenda, titre, type_entree, debut, pour_qui, ressources=None,
             datetime.strptime(debut,"%Y-%m-%d %H:%M")
         else:
             print(f"La date \"{debut}\" n'est pas valide, rien n'a été ajouté")
-            return
+            return False
     except ValueError:
         print(f"La date \"{debut}\" n'est pas valide, rien n'a été ajouté")
-        return
+        return False
 
     entree = {
         "titre": titre,
@@ -68,6 +71,7 @@ def ajouter_entree(agenda, titre, type_entree, debut, pour_qui, ressources=None,
         "ressources": ressources,
         }
     agenda.append(entree)
+    return True
 
     
 def afficher_journee(agenda, jour):
@@ -160,7 +164,7 @@ if __name__ == "__main__":
                 else:
                     print("Echec dans l'envoi du message")
             else:
-                print("Commandes disponibles :\nagenda.py\nagenda.py aujourdhui")
+                print(COMMANDES_DISPONIBLES)
         elif len(sys.argv) == 3:
             if sys.argv[1] == "jour":
                 jr = sys.argv[2]
@@ -177,9 +181,33 @@ if __name__ == "__main__":
                             print("Echec dans l'envoi du message")
                 else:
                     print(f"La date \"{jr}\" n'est pas valide, rien n'a été ajouté")
+            elif sys.argv[1] == "ajouter":
+                nv_dic = saisie.analyser(sys.argv[2], str(date.today()))
+                if nv_dic is not None:
+                    nv_entree = saisie.vers_entree(nv_dic)
+                    if ajouter_entree(agenda, nv_entree["titre"], nv_entree["type"], nv_entree["debut"], nv_entree["pour_qui"], nv_entree["ressources"], nv_entree["duree_min"], nv_entree["recurrence"]) is False:
+                        print("Une erreur est survenue dans l'ajout dans l'agenda")
+                    else:
+                        sauvegarder(agenda, "donnees/agenda.json")
+                        print(f"{nv_entree['debut']} {nv_entree['titre']} ({nv_entree['type']}, {nv_entree['pour_qui']})", end=" ")
+                        for ress in nv_entree["ressources"]:
+                            print(f"{ress['nom']} {ress['quantite']}", end=" ")
+                        print()
+                else:
+                    print("Pas de réponse de Gemini : saisie à la main")
+                    titre = input("Titre de l'entrée:")
+                    type_entree = input("Type de l'entrée:")
+                    debut = input("Date et heure de l'entrée AAAA-MM-JJ HH:MM ou AAAA-MM-JJ ")
+                    pour_qui = input("Pour qui est cette entrée:")
+                    if ajouter_entree(agenda, titre, type_entree, debut, pour_qui) is False:
+                        print("Une erreur est survenue dans l'ajout dans l'agenda")
+                    else:
+                        sauvegarder(agenda, "donnees/agenda.json")
+                        print(f"{debut} {titre} ({type_entree}, {pour_qui})")
+                        
             else:
-                print("Commandes disponibles :\nagenda.py\nagenda.py aujourdhui")
+                print(COMMANDES_DISPONIBLES)
         else:
-            print("Commandes disponibles :\nagenda.py\nagenda.py aujourdhui")
+            print(COMMANDES_DISPONIBLES)
     else:
         print("Rien n'est fait, rien n'est envoyé")

@@ -112,6 +112,8 @@ def analyser(phrase, jour):
                     return None
             else:
                 data = r.json()
+                prix = (data['usage']['total_input_tokens']*0.3/1000000) + (data['usage']['total_output_tokens']*2.5/1000000) + (data['usage']['total_thought_tokens']*2.5/1000000)
+                print(f"Prix au tarif payant: {prix:.6f} $")
                 reponse = None
                 for step in data["steps"]:
                     if step["type"] == "model_output":
