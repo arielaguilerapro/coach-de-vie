@@ -22,6 +22,7 @@ pip install -r requirements.txt
 ```
 TELEGRAM_JETON=ton_jeton_ici
 TELEGRAM_CHAT_ID=ton_chat_id_ici
+GEMINI_API_KEY=ta_cle_gemini
 ```
 
 Ce fichier contient un secret : il est ignoré par git (voir `.gitignore`) et ne doit jamais être publié.
