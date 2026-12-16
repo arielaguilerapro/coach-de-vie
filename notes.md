@@ -602,3 +602,119 @@ Quand la dernière case est cochée, la quête 3 est validée : ma barre XP pass
     - agenda.py : si je lance deux fois la même phrase, combien de dentistes ? Est-ce ce que je veux ?
     - temps.py, occurrences : « sport tous les mardis » ajouté par Gemini apparaîtra-t-il dans python agenda.py ?
   - La liste « Ménage, facultatif » du 7 décembre reste ouverte, sauf la ligne d'aide écrite trois fois, réglée aujourd'hui
+
+## Dimanche 13 décembre
+**L'essentiel** (à relire en premier)
+- Boss 1 vaincu : communes.py (API Géo, les communes de Haute-Savoie de 10 000 habitants ou plus) rendu en 20 minutes sur 45, sans aucune aide, avec les quatre conditions remplies. Rang de Scripteur, fin du niveau 1
+- Le radar est né : radar.py passe les 10 phrases de radar.json à analyser (date de référence 2026-12-07), compare l'entrée obtenue à l'attendu clé par clé, écrit radar.csv et affiche le taux : 10 / 10, deux fois
+- CSV : csv.writer, puis writerow(une liste), et toujours newline="" dans le open ; un CSV ne contient que du texte
+- Pièges du jour : writerow("texte") écrit une lettre par case ; un fichier ouvert en "w" ne se lit pas ; une boucle for sur un dictionnaire donne ses clés ; range(6) fait 6 tours, pas 7 ; une variable garde la valeur du tour de boucle précédent
+- À reprendre : les questions « Pour la semaine 5 » en bas de ces notes
+
+- Début : 16 h 10 · Fin : 19 h 35 environ, notes comprises
+- Séance 3 (4 h prévues, en deux parties de 2 h coupées par un repas) : partie A de 16 h 10 à 18 h 06, avec 16 min de pause (sortie du chien) avant le boss ; partie B enchaînée de 18 h 07 à 19 h 20, sans repas. README complété et notes écrites par Claude à ma demande
+- Fait :
+  - Reprise : pas de git pull (même PC qu'hier, dernier commit déjà sur GitHub). Rappels : requests.RequestException (avec un s et un R majuscule) pour les pannes réseau, status_code pour les réponses d'erreur, et r.raise_for_status() retrouvé dans mes notes du 6 décembre
+  - Passerelle CSV, dans essais : essai.csv avec un en-tête jour,titre et deux lignes. writerow("premiere ligne") a mis une virgule entre chaque lettre : il faut une liste, une case par élément. Lignes vides entre les lignes : réglé avec newline="". Avec le bouton Play, le fichier s'était créé dans Informatique. Le 45 relu avec csv.reader est un str. Pour relire : un deuxième with, en lecture, après le premier
+  - Répétition du boss, meteo.py (Open-Meteo, 7 jours à Paris) : appel, status_code, except, en-tête et newline faits en une dizaine de minutes ; puis 20 min bloqué sur la boucle (un for sur data["daily"] donnait les clés). Fini avec l'aide de Claude après le chrono : for i in range(7), et la case i de chacune des trois listes. meteo.csv : 8 lignes, du 13 au 19 décembre
+  - Boss 1, communes.py, dans Documents\Informatique\boss1 : départ à 17 h 42, « fini » à 17 h 54, puis relecture du sujet : le nombre de communes affiché manquait, compteur ajouté ; rendu à 18 h 02. Le script affiche « 13 communes ont été écrites dans le fichier communes.csv » ; communes.csv : l'en-tête et 13 lignes, sans ligne vide, dont Annecy,74000,132117 ; wifi coupé et 999 : un message clair, aucun plantage. Le dossier boss1 reste hors du dépôt (mon choix)
+  - radar.json créé dans VS Code, à la racine du dépôt, avec le contenu du planning
+  - radar.py : lit radar.json, appelle analyser puis vers_entree pour chaque cas, écrit radar.csv (phrase, attendu, obtenu, réussi ou raté) et affiche le taux dans le terminal
+  - Un 503 de Gemini (serveur surchargé) a fait planter vers_entree(None) : un appel raté compte maintenant comme un cas raté, avec « Pas de réponse » dans la colonne Obtenu. Wifi coupé : 10 ratés, aucun plantage
+  - Comparaison : d'abord en donnant le même titre aux deux dictionnaires, puis clé par clé sur l'attendu, avec un booléen ok qui passe à False dès qu'une valeur diffère ; le titre choisi par Gemini reste visible dans le CSV
+  - Quota : 92 requêtes sur 500 pour la journée ; la limite par minute a été dépassée à un moment
+  - README : clé Gemini dans l'exemple de .env ; puis, écrits par Claude à ma demande : la commande ajouter, le radar et la tâche planifiée
+  - Commit « fin de la semaine 4 » à 19 h 19, poussé sur GitHub
+- Le radar :
+  - Premier taux : 10 / 10 (100 %), à 18 h 42
+  - Taux d'après : 10 / 10 (100 %), à 19 h 08, avec la version finale de radar.py. Aucun cas raté, donc rien à corriger dans la consigne
+- Réponses aux questions de samedi : aucune reprise aujourd'hui (rien d'obligatoire pour le boss), elles restent ouvertes
+- Compris :
+  - writerow attend une liste : chaque élément devient une case. Une chaîne seule est parcourue lettre par lettre, comme dans une boucle for
+  - Avec csv, toujours newline="" dans le open : sinon, sous Windows, un retour à la ligne de trop crée une ligne vide
+  - Un CSV ne contient que du texte : 45 relu devient "45", int() pour retrouver un nombre
+  - Un chemin relatif comme 'essai.csv' part du dossier où se trouve le terminal, pas de celui du script ; le bouton Play lance depuis le dossier ouvert dans VS Code
+  - Un fichier ouvert en "w" ne se lit pas : le rouvrir en lecture, après la fin du premier with
+  - C'est la forme des données qui décide de la boucle : une liste de dictionnaires (l'agenda, les communes) se parcourt élément par élément ; un dictionnaire de listes parallèles (la météo) se parcourt par numéro de case, avec range
+  - range(n) fait n tours, de 0 à n-1 : déjà noté le 29 novembre, retrouvé dans mes notes
+  - Relire le sujet phrase par phrase avant de rendre : c'est comme ça que j'ai trouvé le compteur manquant
+  - Une fonction qui renvoie None a rempli son contrat : c'est à celui qui l'appelle de décider ce que ça veut dire (repli à la main dans agenda.py, cas raté dans le radar)
+  - Tester None avant d'appeler la fonction suivante plutôt qu'attraper l'erreur après : un except trop large cacherait aussi mes vraies fautes
+  - Une variable garde sa valeur d'un tour de boucle à l'autre : sans remise à zéro, le CSV aurait affiché la réponse du cas précédent
+  - entree["titre"] = … ajoute une clé à un dictionnaire qui existe déjà, mais ne crée pas le dictionnaire
+  - Une variable est une étiquette, pas une boîte d'un type fixé : entree peut contenir un dictionnaire, puis un texte
+  - Un verdict par cas : un booléen mis à True avant la boucle des clés, passé à False dès qu'une clé diffère, puis lu après la boucle
+  - 503 : le serveur est surchargé, ce n'est pas mon code. 429 peut venir de la limite par minute, pas seulement du quota du jour
+  - Gemini ne répond pas toujours pareil : rejouer le radar sert à voir si le score tient. Un radar grandit : chaque phrase qui pose problème dans la vraie vie y entre
+  - git add peut se refaire sans risque, il range la version actuelle des fichiers ; le commit est une photo gardée dans l'historique. L'avertissement LF/CRLF est sans gravité
+  - Tout le monde perd le fil au-delà de deux ou trois niveaux d'indentation : sortir l'intérieur dans une fonction au nom clair, des noms qui disent ce qu'ils contiennent, et le « sticky scroll » de VS Code
+- Temps réel (à peu près) :
+  - Partie A (16 h 10 – 18 h 06) : reprise 9 min · passerelle CSV 26 min · répétition 40 min (dont 10 après le chrono, avec l'aide de Claude) · pause 16 min · boss 20 min · vérification 4 min
+  - Partie B (18 h 07 – 19 h 20, enchaînée sans repas) : radar 59 min (10 / 10 au bout de 35 min, puis le cas sans réponse et la comparaison clé par clé) · rejouer et quota 9 min · publication 5 min · README et notes par Claude ensuite
+- Écarts par rapport au planning :
+  - Début à 16 h 10, l'après-midi, au lieu du matin ; pas de repas entre les deux parties
+  - Passerelle CSV : 26 min au lieu de 15 ; répétition : 40 min au lieu de 30
+  - Boss : 20 min sur 45
+  - Radar : 59 min au lieu de 50 ; améliorer la consigne : rien à corriger, 9 min au lieu de 15 ; publication : 5 min au lieu de 15
+  - Pas de commit du boss : le dossier boss1 reste hors du dépôt. Facultatif non fait : des phrases plus difficiles dans le radar
+  - Total : 2 h 55 de travail environ, plus 16 min de pause, au lieu de 4 h
+- Questions et points en suspens :
+  - Pour la semaine 5 (rien d'obligatoire) :
+    - radar.py, lignes 9 à 12 : si radar.json est introuvable ou abîmé, le script continue. Que se passe-t-il ligne 41 quand resultat est vide ?
+    - radar.py, lignes 19 à 36 : cinq niveaux d'indentation. Une fonction comparer(attendu, obtenu) qui renvoie True ou False rendrait-elle la boucle plus lisible ?
+    - radar.py, ligne 20 : entree = {} sert-il encore, maintenant que les deux branches donnent une valeur à entree ?
+    - radar.py, lignes 32, 36 et 37 à 40 : une liste de 1 et de 0, puis une boucle pour compter les 1. Un simple compteur aurait-il suffi ?
+    - radar.py, ligne 31 : le « is True » est-il nécessaire ?
+    - radar.py, ligne 42 : le planning demandait « 8 / 10 réussis (80 %) ». Comment afficher 80 plutôt que 80.0 ?
+    - radar.py : les appels partent coup sur coup. Que se passe-t-il au-delà de la limite par minute, et comment espacer les appels ?
+    - saisie.py, lignes 107 à 109 : un 429 affiche « le quota gratuit du jour est épuisé ». Est-ce juste quand c'est la limite par minute ?
+    - radar.py : séparer les pannes des erreurs de compréhension, par exemple « 9 / 10, dont 1 sans réponse » ?
+    - radar.json : des phrases plus difficiles (après-demain, dans 15 jours, deux rendez-vous dans une phrase, une faute de frappe, un jour sans heure)
+    - boss1/communes.py, ligne 11 : « Erreur 404 » est écrit en dur. Si le serveur répond 500, que dit le message ?
+    - boss1/communes.py, lignes 1 et 4 : os et json servent-ils ? Lignes 9 et 28 : des f-strings sans accolades, le f sert-il ?
+    - boss1/communes.py, ligne 19 : population est-elle déjà un nombre dans le JSON ? Le int() sert-il ?
+    - essais/meteo.py, ligne 19 : range(7) est écrit à la main. Où lire le nombre de jours dans la réponse ?
+  - Les « Pour plus tard » de samedi et la liste « Ménage, facultatif » du 7 décembre restent ouverts
+
+## Bilan de la semaine 4 · Quête 4 « Appeler un modèle »
+**Objectif atteint** : une phrase comme « dentiste jeudi 15 h » devient une entrée de mon agenda grâce à Gemini, même quand Gemini ne répond pas ; le radar mesure sa fiabilité sur 10 phrases (10 / 10) ; l'agenda du jour arrive chaque matin sur mon téléphone.
+
+**Les cinq cases de la quête**
+- ✅ Les trois points à reprendre donnent un message clair au lieu de planter : jeton absent, agenda abîmé, chemin sans dossier (lundi)
+- ✅ L'agenda du jour arrive chaque matin sur mon téléphone, sans que je lance rien (lundi)
+- ✅ python agenda.py ajouter "…" ajoute la bonne entrée grâce à Gemini, et affiche le coût de l'appel (samedi)
+- ✅ Sans clé, avec une clé refusée ou sans réseau, le script demande les champs un par un au lieu de planter (samedi)
+- ✅ Le radar a passé ses 10 phrases, radar.csv et le taux de réussite sont notés, et la clé n'apparaît ni dans le code ni sur GitHub (dimanche ; aucune clé trouvée par Claude dans les fichiers suivis, git grep à confirmer)
+
+La quête 4 est validée : ma barre passe à 400 XP.
+
+**Boss 1 · Le script sans filet** : victoire le 13 décembre, en 20 minutes sur 45. 300 XP de plus : 700 XP, fin du niveau 1, rang de Scripteur.
+
+**Ce que je sais faire maintenant**
+- Appeler un modèle de langage avec requests : POST, clé dans un en-tête, corps en JSON
+- Lui imposer une réponse en JSON avec un schéma, et la transformer en dictionnaire
+- Écrire une consigne : la tâche, la date de référence, les règles, les valeurs par défaut
+- Compter le coût d'un appel à partir des jetons
+- Planifier une tâche sous Windows
+- Écrire et relire un fichier CSV
+- Mesurer la fiabilité d'un modèle avec un radar, au lieu de le juger sur deux essais
+- Écrire seul, en 20 minutes, un script qui appelle une API, filtre le JSON, écrit un CSV et gère deux pannes
+
+**Mon rythme**
+
+| Séance | Prévu | Réel |
+|---|---|---|
+| Lundi 7 décembre | 3 h | 2 h 21, parties A et B enchaînées |
+| Samedi 12 décembre | 3 h | 3 h 10 environ, parties A et B enchaînées |
+| Dimanche 13 décembre | 4 h | 2 h 55 environ, plus 16 min de pause, sans repas entre les parties |
+| **Semaine** | **10 h** | **8 h 25 environ** |
+
+- Séance bonus du jeudi 10 décembre : pas faite
+- Ce qui prend du temps : une logique nouvelle et la forme des données (saisie.py : 1 h 25 au lieu de 45 min ; la boucle de la météo : 20 min bloqué)
+- Ce qui va vite : réutiliser ce que je sais déjà faire (le boss en 20 min, la tâche planifiée en 10, la publication en 5)
+- Mes pièges, à surveiller : regarder la forme des données (liste ou dictionnaire) avant d'écrire une boucle ; le nombre de tours de range ; une variable qui garde la valeur du tour précédent ; relire le sujet avant de rendre
+- Samedi, je craignais de trop dépendre du guidage : le boss, fait seul, montre que je sais faire sans aide. Pour la semaine 5 : plus de blocs en autonomie
+
+**Pour la semaine 5**
+- Les questions « Pour la semaine 5 » des notes de dimanche, les « Pour plus tard » de samedi et le ménage du 7 décembre
+- Au programme, puisque le boss est vaincu : n8n et Postgres installés sur mon PC avec Docker, et le brief de 7 h assemblé à la main
