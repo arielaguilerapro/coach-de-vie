@@ -718,3 +718,61 @@ La quête 4 est validée : ma barre passe à 400 XP.
 **Pour la semaine 5**
 - Les questions « Pour la semaine 5 » des notes de dimanche, les « Pour plus tard » de samedi et le ménage du 7 décembre
 - Au programme, puisque le boss est vaincu : n8n et Postgres installés sur mon PC avec Docker, et le brief de 7 h assemblé à la main
+
+## Mercredi 16 décembre
+**L'essentiel** (à relire en premier ; écrit par Claude, à reprendre avec mes mots si je veux)
+- Docker tourne sur mon PC : une seule commande, docker compose up -d, lance n8n, son runner Python et Postgres, décrits dans docker-compose.yml. Mon compte n8n est créé sur localhost:5678
+- Les quatre mots de Docker : l'image est le jeu sur son disque (installé une fois, il ne change pas) ; le conteneur est une partie lancée (on l'arrête, on la supprime, le jeu reste) ; le volume est la carte mémoire (mes données survivent quand on recrée le conteneur) ; le port est un numéro de porte de mon PC (localhost:5678 mène à n8n)
+- Ma table agenda existe dans Postgres, encore vide : neuf colonnes, une ligne par jour où une entrée a lieu. Sa recette est dans agenda.sql
+- Un workflow, c'est une recette d'automatisation dans n8n : des étapes reliées, qui se déclenchent toutes seules. Mon brief du matin en sera un
+- Pièges du jour : un fichier non enregistré (« empty compose file ») ; une requête SQL sans point-virgule (psql attend la suite, et l'invite passe de coach=# à coach-#) ; une colonne oubliée (type)
+- À reprendre : les questions « Pour la séance 2 » en bas de ces notes
+
+- Début : 13 h 47 · Fin : 15 h 53
+- Séance 1 (3 h prévues, en deux parties de 1 h 30) : partie A de 13 h 47 à 15 h 01, pause de 4 min, partie B de 15 h 05 à 15 h 53. Notes écrites par Claude
+- Fait :
+  - Reprise : le README et les notes, modifiés après le commit de dimanche (le bilan de la semaine 4), commités et poussés (« Bilan semaine 4 »). git grep -F AQ. : seulement les deux lignes de notes.md qui parlent du format des clés, aucune clé
+  - Docker Desktop installé, avec WSL 2 : virtualisation activée, 31 Go de mémoire. Exercice du chapitre « Installez Docker » : docker version affiche Client et Server
+  - Lu en plus : « Découvrez la conteneurisation », le chapitre d'introduction du cours, que le planning avait sauté (à quoi sert Docker)
+  - Passerelle nginx sur le port 8080 : docker ps, docker stop, docker ps -a, docker rm, docker images, puis docker rmi nginx
+  - docker-compose.yml créé dans VS Code, avec le contenu du planning ; deux lignes ajoutées à .env (POSTGRES_PASSWORD et N8N_RUNNERS_AUTH_TOKEN, valeurs générées avec [guid]::NewGuid())
+  - « empty compose file » au premier docker compose up -d : docker-compose.yml n'était pas enregistré (0 octet). Réglé avec Ctrl+S
+  - .env enregistré dix secondes après docker-compose.yml : docker compose down -v, puis up -d, pour que Postgres prenne le bon mot de passe dès son premier démarrage
+  - docker compose ps : postgres, n8n et runners, tous « Up ». Compte du propriétaire créé sur localhost:5678 ; l'écran « connecter un modèle » passé sans rien remplir
+  - Commit « installation docker et n8n » à 15 h 01
+  - Cours SQL sur sql.sh : SELECT, WHERE, ORDER BY, INSERT INTO, CREATE TABLE, DELETE, SUM, COUNT
+  - Passerelle SQL dans psql : table essai (Courses -85, Salaire 1450, Cinéma NULL), puis WHERE, SUM, ORDER BY … NULLS FIRST et le point-virgule oublié. La table essai est gardée pour la séance 2
+  - agenda.sql : CREATE TABLE agenda. La première version n'avait que huit colonnes, sans type : trouvé en comptant l'en-tête de SELECT * FROM agenda. Table supprimée avec DROP TABLE, puis recréée : \d agenda montre les neuf colonnes
+  - Commit « ajout de agenda.sql » à 15 h 52, poussé sur GitHub avec celui de 15 h 01
+- Compris :
+  - Docker me donne des logiciels tout prêts (n8n, Postgres) sans des heures de réglages : une commande les lance, une autre les supprime sans laisser de trace. nginx n'était qu'un jouet pour essayer les commandes
+  - docker ps ne montre que les conteneurs qui tournent ; docker ps -a (all, tous) montre aussi ceux qui sont arrêtés. stop arrête la partie, rm la supprime, rmi désinstalle le jeu
+  - docker compose lit tout seul le fichier .env du même dossier, et remplace ${POSTGRES_PASSWORD} par sa valeur : aucun secret dans docker-compose.yml
+  - POSTGRES_PASSWORD est le cadenas de ma base, pas un mot de passe pour télécharger (les images sont publiques). Postgres ne le lit qu'à son tout premier démarrage, puis il le garde
+  - Trois mots de passe : celui de Postgres et le jeton du runner, dans .env, et celui de mon compte n8n, hors du dépôt
+  - Les volumes postgres_data et n8n_data gardent ma base, mon compte n8n et mes workflows. docker compose down supprime les conteneurs, pas les volumes ; down -v supprime aussi les volumes, donc tout
+  - Fermer la fenêtre de Docker Desktop ne l'arrête pas : il tourne en arrière-plan (la baleine près de l'horloge). « Quit Docker Desktop » arrête tout
+  - INSERT INTO … VALUES (…), (…) insère plusieurs lignes d'un coup : une paire de parenthèses par ligne, les valeurs dans l'ordre des colonnes. Avec (titre, montant) après le nom de la table, je choisis les colonnes, et une colonne sautée reçoit NULL
+  - \d agenda montre la fiche de la table, une ligne par colonne, pas son contenu ; SELECT * montre le contenu, avec les noms des colonnes en en-tête
+  - DELETE vide les lignes d'une table ; DROP TABLE supprime la table elle-même
+  - Quitter psql ne supprime rien : la table vit dans le volume
+  - Des noms de colonnes sans accent ni espace, comme mes variables Python. type est un mot SQL « non réservé » : VS Code le colore, mais Postgres l'accepte comme nom de colonne
+  - jour et heure en texte : Python, n8n et Postgres les lisent de la même façon, et les dates AAAA-MM-JJ se trient déjà dans le bon ordre
+  - Le terminal de VS Code affiche mal psql quand le panneau est bas : l'agrandir avant de lancer psql ; Ctrl+L efface l'écran
+- Temps réel (à peu près) :
+  - Partie A (13 h 47 – 15 h 01) : reprise 8 min · installation de Docker 15 min · passerelle nginx 22 min · lecture « Découvrez la conteneurisation » 7 min · atelier docker compose 21 min · commit 1 min
+  - Pause : 4 min
+  - Partie B (15 h 05 – 15 h 53) : cours SQL 12 min · passerelle SQL 11 min · atelier table agenda 24 min · commit 1 min
+- Écarts par rapport au planning :
+  - Installation de Docker : 15 min au lieu de 30 ; cours SQL : 12 min au lieu de 20 ; passerelle SQL : 11 min au lieu de 15
+  - Atelier table agenda : 24 min au lieu de 20 (la colonne oubliée, le point-virgule, l'affichage de psql dans VS Code)
+  - En plus : la lecture « Découvrez la conteneurisation », 7 min
+  - Pas de notes à la fin de la partie A ; reprise de la partie B sautée, puisque j'ai enchaîné ; marge de 15 min non utilisée
+  - Total : 2 h 02 de travail environ, plus 4 min de pause, au lieu de 3 h ; fin à 15 h 53 au lieu de 16 h 50
+  - Pour le planning : le pourquoi de Docker manquait avant l'installation (« pour quelle utilisation ? ») ; recevoir chaque bloc du planning tel qu'il est écrit m'aide à me repérer
+- Questions et points en suspens :
+  - Pour la séance 2 (rien d'obligatoire) :
+    - agenda.sql : si je relance le fichier alors que la table existe, psql répond qu'elle existe déjà. Comment la recette pourrait-elle recréer la table d'un seul coup, sans que je tape autre chose ?
+    - docker-compose.yml : si je redémarre mon PC, mes trois services repartent-ils tout seuls ? Qu'est-ce qui doit être lancé d'abord, et quelle ligne du fichier s'occupe du reste ?
+    - Passerelle SQL : pourquoi le Cinéma, dont le montant est NULL, n'est-il pas dans « montant < 0 » ? Le serait-il dans « montant >= 0 » ?
+  - Les questions « Pour la semaine 5 » du 13 décembre, les « Pour plus tard » du 12 et le ménage du 7 décembre restent ouverts
