@@ -776,3 +776,64 @@ La quête 4 est validée : ma barre passe à 400 XP.
     - docker-compose.yml : si je redémarre mon PC, mes trois services repartent-ils tout seuls ? Qu'est-ce qui doit être lancé d'abord, et quelle ligne du fichier s'occupe du reste ?
     - Passerelle SQL : pourquoi le Cinéma, dont le montant est NULL, n'est-il pas dans « montant < 0 » ? Le serait-il dans « montant >= 0 » ?
   - Les questions « Pour la semaine 5 » du 13 décembre, les « Pour plus tard » du 12 et le ménage du 7 décembre restent ouverts
+
+## Samedi 19 et dimanche 20 décembre
+**L'essentiel** (à relire en premier ; écrit par Claude, à reprendre avec mes mots si je veux)
+- Mon agenda vit maintenant dans Postgres : python vers_postgres.py vide la table agenda, puis la remplit à partir de donnees/agenda.json, une ligne par jour où une entrée a lieu (37 lignes avec le jeu de test). Les six conditions de l'atelier passent
+- psycopg permet à Python de parler à Postgres. Jamais de valeur collée dans une requête avec une f-string : %s à sa place, et les valeurs à part, dans un tuple. Sinon, une apostrophe (« d'Alex ») casse la requête, et un faux titre pourrait faire exécuter du SQL à ma base (injection SQL)
+- Un tuple, c'est une mini-liste entre parenthèses, qu'on ne peut plus modifier. .fetchall() rend une liste de tuples, un par ligne lue, et NULL devient None
+- Pour rester à 3 niveaux d'indentation : arrêter le script tôt avec sys.exit("message") au lieu de tout mettre dans un if, et sortir l'intérieur des boucles dans de petites fonctions (recup_agenda, rend_ressources)
+- n8n lit ma table : workflow « Brief du matin », avec « Trigger manually », « Lire l'agenda » (nœud Postgres, 4 items le 24 novembre) et un nœud Code en Python (lignes : 4). Dans n8n, l'adresse de la base est postgres, pas localhost
+- Pièges du jour : le nœud Prisma Postgres (ce n'est pas le bon) ; l'ordre des lignes sans ORDER BY (jamais garanti) ; '9:00' passerait après '15:00' (les textes se comparent par la gauche)
+- À reprendre : les questions « Pour la séance 3 » en bas de ces notes
+
+- Début : samedi 19 h 20 · Fin : dimanche 10 h 50 environ
+- Séance 2 (3 h prévues, en deux parties de 1 h 30) : partie A samedi de 19 h 20 à 21 h 08, partie B dimanche de 9 h 42 à 10 h 50 environ. Notes écrites par Claude
+- Fait :
+  - Reprise : git pull, docker compose ps : trois services « Up »
+  - psycopg installé dans .venv (psycopg et psycopg-binary 3.3.10) ; requirements.txt mis à jour dans VS Code avec la sortie de pip freeze
+  - essai_postgres.py, ignoré par Git : SELECT * FROM essai avec .fetchall() donne une liste de tuples, et le NULL du Cinéma devient None
+  - « Pot de départ d'Alex » avec une f-string : d'abord une erreur de syntaxe (parenthèses et apostrophes oubliées), puis « syntax error at or near "Alex" » : l'apostrophe de d'Alex ferme le texte. Avec %s, ça passe : vérifié dans psql
+  - Postgres arrêté (docker compose stop postgres) : psycopg.OperationalError, au moment du connect, comme je l'avais prédit. Puis docker compose start postgres et DROP TABLE essai
+  - Atelier en autonomie, vers_postgres.py : 35 min, sans ouvrir d'indice. 5 conditions sur 6 du premier coup ; seule l'indentation dépassait (6 niveaux). Je ne l'ai pas tentée seul : il fallait deux notions que je n'avais pas encore (sys.exit, une fonction qui rend des tuples)
+  - Prédiction du sujet : une entrée hebdomadaire donnerait 0 ligne, car temps.occurrences ne connaît que « mensuelle » (prévu en facultatif après la séance 3)
+  - Réorganisation avec Claude : sys.exit pour l'agenda vide et le .env introuvable ; recup_agenda(liste_agenda) rend la liste de tuples ; rend_ressources(entree) rend (argent, energie) ; dans le with, une boucle d'une ligne ; une heure vide devient None (NULL dans la table)
+  - Vérifié par Claude sur une copie : 37 lignes deux fois, 4 le 24 novembre, 395, agenda introuvable ou abîmé sans toucher la table, Postgres arrêté sans plantage, aucune f-string, 3 niveaux au plus
+  - essai_postgres.py ajouté à .gitignore ; commit « semaine 5 seance 2 partie A » à 21 h 07, poussé
+  - Dimanche, reprise : PC resté en veille, services « Up ». Dans Docker Desktop, « Start Docker Desktop when you sign in to your computer » était décoché : coché
+  - Cours OpenClassrooms « Prenez en main n8n » : « Comprenez l'intérêt d'utiliser n8n » et « Recevez vos premières données depuis un formulaire », avec son exercice
+  - Workflow « Brief du matin » : « Trigger manually », nœud Postgres « Execute a SQL query » avec son identifiant (Host postgres), renommé « Lire l'agenda » : 4 items le 24 novembre, puis ORDER BY heure ; nœud Code Python : lignes : 4 ; sortie de « Lire l'agenda » épinglée
+- Compris :
+  - psycopg.connect(…) ouvre la connexion ; with la ferme et valide les écritures ; conn.execute(requête, valeurs) envoie une requête ; .fetchall() rend les lignes lues, donc rien après un INSERT, qui n'en lit pas
+  - Un tuple a autant d'éléments que de colonnes lues. Un tuple d'un seul élément s'écrit avec une virgule : ("Pot de départ d'Alex",). On lit un élément avec des crochets : tup[0]
+  - append ne prend qu'un élément : pour ajouter un tuple, ses parenthèses vont à l'intérieur de celles de append
+  - psql, c'est ma console, pour essayer et vérifier ; un script Python, pour ce qui doit se refaire tout seul. agenda.sql garde la recette de la table ; essai n'en avait pas besoin (table jetable)
+  - Une fonction ne rend qu'une chose, mais ce peut être un tuple : return argent, energie ; et argent, energie = rend_ressources(entree) range les deux valeurs
+  - Une variable créée dans une fonction disparaît à la sortie : on rend le résultat avec return. len(liste) compte les éléments, sans +1
+  - Une méthode est une fonction rangée dans un objet, appelée avec un point (liste.append, conn.execute) ; ce que j'écris avec def est une fonction
+  - restart: unless-stopped veut dire « relance toujours ce service, sauf si c'est moi qui l'ai arrêté ». Après un redémarrage, Docker Desktop se lance d'abord, puis relance mes trois services
+  - Mon n8n est la Community Edition : le même éditeur que dans le cours ; il lui manque surtout des fonctions d'équipe. Le fuseau horaire est déjà réglé dans docker-compose.yml (GENERIC_TIMEZONE)
+  - Pin data épingle la sortie d'un nœud : les tests suivants la réutilisent au lieu de refaire le nœud (pas de nouvel appel à Postgres ni à Gemini, et les mêmes données à chaque essai). Seulement en test. Les exécutions ne s'additionnent pas ; la sortie épinglée se modifie à la main (vue JSON, Edit)
+  - docker compose met mes trois conteneurs dans un petit réseau où chacun trouve les autres par leur nom de service : n8n trouve la base à l'adresse postgres. Mon script Python tourne sur mon PC : localhost, par le port
+  - Sans ORDER BY, Postgres rend les lignes dans l'ordre où il les a rangées, sans garantie. Les textes se comparent par la gauche, caractère par caractère : d'où les heures sur deux chiffres (09:00)
+  - Dans n8n, la sortie d'un nœud se lit en Table, en JSON ou en Schema (les noms des champs et leurs types)
+- Temps réel (à peu près) :
+  - Partie A (samedi, 19 h 20 – 21 h 08) : reprise 3 min · passerelle Python et Postgres 35 min · atelier en autonomie 35 min · vérification et réorganisation 34 min · commit 1 min
+  - Partie B (dimanche, 9 h 42 – 10 h 50 environ) : reprise 4 min · cours n8n 30 min · passerelle n8n 21 min · notes et commit 12 min environ
+- Écarts par rapport au planning :
+  - Passerelle Python et Postgres : 35 min au lieu de 15 (la table essai et la commande psql oubliées depuis mercredi, le tuple, notion nouvelle)
+  - Atelier en autonomie : 35 min au lieu de 50
+  - Vérifier et commit : 35 min au lieu de 10 (la réorganisation pour les 3 niveaux)
+  - Cours n8n : 30 min au lieu de 40 ; passerelle n8n : 21 min au lieu de 25
+  - Total : 2 h 55 environ au lieu de 3 h ; partie A 1 h 48 au lieu de 1 h 30, partie B 1 h 08 environ au lieu de 1 h 30
+  - Pour le planning : trois jours entre deux séances (mercredi, puis samedi), c'est long pour garder le fil : des séances plus rapprochées, par exemple samedi, dimanche, lundi ? Le tuple et sys.exit n'étaient pas expliqués avant l'atelier
+- Questions et points en suspens :
+  - Pour la séance 3 (rien d'obligatoire) :
+    - vers_postgres.py affiche toute la table, puis « 37 » tout seul : que comprendrait quelqu'un qui le lance ? Que garder une fois les tests finis ?
+    - vers_postgres.py, le tri de liste_complete : combien de fois s'exécute-t-il ? Où devrait-il être, et la table a-t-elle besoin de lignes triées si la lecture utilise ORDER BY ?
+    - vers_postgres.py relit le fichier lui-même (open, json.load, deux except) : quelle fonction de agenda.py fait déjà ce travail ? Que faudrait-il changer au test liste_agenda == [] pour s'en servir ?
+    - Agenda introuvable : le script affiche « Fichier introuvable », puis « Agenda vide ». Un seul message serait-il plus clair ?
+    - Si .env existe mais sans POSTGRES_PASSWORD, que se passe-t-il, et quel message verrais-je ?
+    - Les questions de mercredi encore ouvertes : relancer agenda.sql quand la table existe déjà ; le Cinéma NULL dans « montant < 0 » et dans « montant >= 0 »
+  - La récurrence hebdomadaire dans temps.occurrences : facultatif, après le commit de la séance 3
+  - Les questions « Pour la semaine 5 » du 13 décembre, les « Pour plus tard » du 12 et le ménage du 7 décembre restent ouverts
