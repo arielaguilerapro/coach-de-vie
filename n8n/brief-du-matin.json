@@ -1,0 +1,218 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ae574064-3d27-4f5f-a2b5-e49ce79ee3c0",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT *, CURRENT_DATE::text AS aujourdhui FROM agenda WHERE jour <= CURRENT_DATE::text ORDER BY jour, heure NULLS FIRST;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        240,
+        -16
+      ],
+      "id": "af18d59e-c7cf-4124-a738-fa630b38c2d7",
+      "name": "Lire l'agenda",
+      "credentials": {
+        "postgres": {
+          "id": "oFyOSDk2rjJZorXR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        288
+      ],
+      "id": "d3d00b97-df7a-4e53-8d64-c0b7092d231a",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "argent = 420\nenergie = 10\ntemps_libre = 840\ntext = f\"Brief du {_items[0]['json']['aujourdhui']}\\n\"\nfor entree in _items:\n  if entree['json']['jour'] == _items[0]['json']['aujourdhui']:\n    if entree['json']['heure'] is not None:\n      text = text + f\"{entree['json']['heure']} {entree['json']['titre']} ({entree['json']['pour_qui']})\\n\"\n    else:\n      text = text + f\"{entree['json']['titre']} ({entree['json']['pour_qui']})\\n\"\n    if entree['json']['energie'] is not None and entree['json']['pour_qui'] == \"moi\":\n      energie = energie + int(entree['json']['energie'])\n    if entree['json']['duree_min'] is not None and entree['json']['pour_qui'] == \"moi\":\n      temps_libre = temps_libre - entree['json']['duree_min']\n  if entree['json']['argent'] is not None:\n      argent = argent + int(entree['json']['argent'])\nif text == f\"Brief du {_items[0]['json']['aujourdhui']}\\n\":\n  text = text + \"Rien de prévu\\n\"\ntext = text + f\"Reste à vivre ce soir : {argent} €\\n\"\ntext = text + f\"Énergie prévue pour moi : {energie} / 10\\n\"\nif energie < 0:\n  text = text + \"La journée est trop chargée !\\n\"\nheure = temps_libre // 60\nminute = temps_libre  % 60\ntext = text + f\"Temps libre pour moi : {heure} h {minute:02d}\"\n\nconsigne = f\"\"\"le rôle : tu es un coach de vie bienveillant, qui tutoie la personne dont c'est l'agenda ;\nla forme : une ou deux phrases, en français, en texte simple, sans mise en forme ni liste ;\nle fond : un conseil concret pour la journée, tiré des faits : l'énergie , le temps libre, le reste à vivre. Une journée trop chargée appelle un allègement ; une journée libre, une idée de repos ou d'activité ;\nles chiffres : seulement ceux des faits, jamais d'autres ;\nles limites : l'équilibre plutôt que la restriction, et aucun conseil médical.\nVoilà sa journée : {text}\"\"\"\nreturn [{\"json\": {\"texte\": text, \"corps\": {\"model\": \"gemini-3.8-flash\", \"store\": False, \"input\": consigne }}}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        -16
+      ],
+      "id": "fc9ec619-1a7b-47f8-b9c2-97b0f53ee673",
+      "name": "Faits du jour"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/interactions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.corps }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        688,
+        -16
+      ],
+      "id": "a37365f0-0f3b-47f9-967b-e4b2d8be3ef2",
+      "name": "Gemini Flash",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "GehN8HUKHpmnHaiz",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "reponse = None\nif _items[0][\"json\"].get(\"steps\") is None:\n    return [{\"json\": { \"conseil\" : \"Erreur dans l'appel de gemini\"}}]\nfor step in _items[0][\"json\"][\"steps\"]:\n    if step[\"type\"] == \"model_output\":\n        conseil = step[\"content\"][0][\"text\"]\nif conseil is not None:\n    return [{\"json\": { \"conseil\" : conseil}}]\nelse: \n    return [{\"json\": { \"conseil\" : \"Pas de réponse de Gemini\"}}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -112
+      ],
+      "id": "9224708b-527a-4e3b-bc6e-940489f96848",
+      "name": "Conseil"
+    },
+    {
+      "parameters": {
+        "chatId": "TON_CHAT_ID",
+        "text": "={{ $('Faits du jour').item.json.texte }}\n\nConseil du jour : {{ $json.conseil }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        -112
+      ],
+      "id": "b2b2b5f4-9d73-4f8d-88c0-50698019d0d6",
+      "name": "Envoyer le brief",
+      "webhookId": "ba1ec0b0-0a43-4999-adcf-7d5160cbe130",
+      "credentials": {
+        "telegramApi": {
+          "id": "3UJSwRjGH3vhIGHU",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Lire l'agenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire l'agenda": {
+      "main": [
+        [
+          {
+            "node": "Faits du jour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Lire l'agenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Faits du jour": {
+      "main": [
+        [
+          {
+            "node": "Gemini Flash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Flash": {
+      "main": [
+        [
+          {
+            "node": "Conseil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conseil": {
+      "main": [
+        [
+          {
+            "node": "Envoyer le brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4a016c2b-a627-40ae-8c1d-ee704c888dc2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "97cfffe5b86f3ec257d85039ce87949b6837c7d7d50093d9595d3e30aa824d95"
+  },
+  "nodeGroups": [],
+  "id": "RGiwIjQWUU9H3RZJ",
+  "tags": []
+}
