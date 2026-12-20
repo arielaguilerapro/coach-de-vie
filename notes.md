@@ -829,11 +829,9 @@ La quête 4 est validée : ma barre passe à 400 XP.
   - Pour le planning : trois jours entre deux séances (mercredi, puis samedi), c'est long pour garder le fil : des séances plus rapprochées, par exemple samedi, dimanche, lundi ? Le tuple et sys.exit n'étaient pas expliqués avant l'atelier
 - Questions et points en suspens :
   - Pour la séance 3 (rien d'obligatoire) :
-    - vers_postgres.py affiche toute la table, puis « 37 » tout seul : que comprendrait quelqu'un qui le lance ? Que garder une fois les tests finis ?
-    - vers_postgres.py, le tri de liste_complete : combien de fois s'exécute-t-il ? Où devrait-il être, et la table a-t-elle besoin de lignes triées si la lecture utilise ORDER BY ?
-    - vers_postgres.py relit le fichier lui-même (open, json.load, deux except) : quelle fonction de agenda.py fait déjà ce travail ? Que faudrait-il changer au test liste_agenda == [] pour s'en servir ?
-    - Agenda introuvable : le script affiche « Fichier introuvable », puis « Agenda vide ». Un seul message serait-il plus clair ?
-    - Si .env existe mais sans POSTGRES_PASSWORD, que se passe-t-il, et quel message verrais-je ?
+    - Réglés après le commit, dimanche vers 11 h : le message final (« Elle contient 37 lignes »), le tri inutile enlevé, agenda.charger réutilisé avec le test « liste_agenda == [] or liste_agenda is None », un message vrai dans tous les cas où rien n'est copié (« Aucun agenda n'a été envoyé vers postgres »), qu'il soit introuvable, abîmé ou vide ; la ligne inutile liste_agenda = [] enlevée ; un mot de passe absent de .env arrêté tôt, avec son propre message. Tests relancés par Claude : tout passe toujours. Règle retenue : le message le plus précis possible, le plus tôt possible
+    - Avec un mot de passe faux dans .env, quel message verrais-je ? Dit-il la vérité ?
+    - Sans le tri, la première ligne affichée par SELECT * est devenue le Dentiste, plus la Randonnée : la preuve que, sans ORDER BY, l'ordre n'est pas garanti
     - Les questions de mercredi encore ouvertes : relancer agenda.sql quand la table existe déjà ; le Cinéma NULL dans « montant < 0 » et dans « montant >= 0 »
   - La récurrence hebdomadaire dans temps.occurrences : facultatif, après le commit de la séance 3
   - Les questions « Pour la semaine 5 » du 13 décembre, les « Pour plus tard » du 12 et le ménage du 7 décembre restent ouverts
