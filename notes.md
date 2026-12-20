@@ -835,3 +835,125 @@ La quête 4 est validée : ma barre passe à 400 XP.
     - Les questions de mercredi encore ouvertes : relancer agenda.sql quand la table existe déjà ; le Cinéma NULL dans « montant < 0 » et dans « montant >= 0 »
   - La récurrence hebdomadaire dans temps.occurrences : facultatif, après le commit de la séance 3
   - Les questions « Pour la semaine 5 » du 13 décembre, les « Pour plus tard » du 12 et le ménage du 7 décembre restent ouverts
+
+## Dimanche 20 décembre, séance 3
+**L'essentiel** (à relire en premier ; écrit par Claude, à reprendre avec mes mots si je veux)
+- Le brief du matin marche de bout en bout : à 7 h, n8n lit l'agenda dans Postgres, calcule les faits du jour en Python, demande un conseil à Gemini 3.8 Flash et envoie le tout sur Telegram. Si Gemini ne répond pas, le brief part quand même, avec la phrase de repli. Reçu pour de vrai à 14 h 15 (heure de test)
+- Dans n8n, les données circulent en items : une liste de dictionnaires, chacun avec une clé "json" à ouvrir d'abord (_items[0]["json"]["titre"]). Un nœud Code doit rendre une liste d'items : [{"json": {...}}]. Les vues Table et JSON cachent cette enveloppe : un étage par ligne, une variable par étage
+- SQL : SELECT *, CURRENT_DATE::text AS aujourdhui FROM agenda ajoute à chaque ligne lue une colonne calculée, sans toucher la table. ::text change la date en texte, pour la comparer à jour, qui est du texte
+- Un workflow ne tourne tout seul qu'une fois publié (Publish, puis Publish dans la fenêtre). Pour GitHub : « … », Export JSON, et le chat ID remplacé par TON_CHAT_ID avant le commit
+- Une API a des limites : par minute (espacer les appels avec time.sleep) et par jour (le compteur repart à 9 h, heure de Paris). Même les requêtes en échec comptent. 503 : Google est surchargé, ce n'est ni mon code ni mon quota
+- Éclaireur : 3.8 Flash surchargé aujourd'hui (0 / 10, les 10 sans réponse) ; Flash-Lite 9 / 10. Je garde Flash-Lite pour la saisie
+- À reprendre : les questions en bas de ces notes, et le bilan de la semaine 5 juste après
+
+- Début : 11 h 06 · Fin : 15 h 20 environ (commit après ces notes)
+- Séance 3 (4 h prévues, pause comprise, en deux parties) : partie A de 11 h 06 à 13 h 47, avec le repas de 13 h 00 à 13 h 15 ; partie B de 13 h 48 à 15 h 20 environ. Notes écrites par Claude
+- Fait :
+  - Reprise : les retouches de vers_postgres.py faites dimanche matin, commitées à 11 h 12 (« retouche avant séance 3 ») et poussées
+  - Passerelle formes des données : dans meteo.py, range(7) remplacé par range(len(data["daily"]["time"])). len(data["daily"]) donne 3, le nombre de clés ; le nombre de jours, c'est la longueur de la liste time. meteo.csv s'est écrit dans Documents\Informatique, le dossier du terminal
+  - Passerelle items de n8n : _items[0:2], puis _items[0], puis KeyError 'titre' : il fallait d'abord ouvrir la clé "json"
+  - Atelier en autonomie « Faits du jour » (11 h 37 – 12 h 58) : la requête de « Lire l'agenda » (SELECT *, CURRENT_DATE::text AS aujourdhui FROM agenda WHERE jour <= CURRENT_DATE::text ORDER BY jour, heure NULLS FIRST) et le nœud Code « Faits du jour » : l'en-tête, les entrées du jour, le reste à vivre, l'énergie et le temps libre pour moi, « Rien de prévu », « La journée est trop chargée ! », et le corps de la demande à Gemini, avec les faits dans la consigne. Vérifié par Claude sur une copie de la table : 24, 25 et 26 novembre et 15 décembre identiques aux attendus, aucun import, 3 niveaux d'indentation au plus. Aucun indice du planning ouvert, mais un guidage pas à pas de Claude à partir de 12 h 15 environ
+  - Atelier Gemini et repli (13 h 16 – 13 h 47) : nœud HTTP Request « Gemini Flash » (identifiant Header Auth avec x-goog-api-key, corps {{ $json.corps }}, On Error : Continue) ; nœud Code « Conseil » : le texte de l'étape model_output, sinon la phrase de repli. Repli testé avec le modèle gemini-inexistant
+  - Telegram (13 h 48 – 13 h 54) : nœud « Envoyer le brief » : les faits, une ligne vide, « Conseil du jour : » et le conseil, sans la mention de n8n
+  - Chaque matin à 7 h : Schedule Trigger. Réglé sur 14 h pour essayer : rien, le workflow n'était pas publié. Publié, brief reçu à 14 h 15, puis remis à 7 h. Tâche Windows « Agenda du matin » désactivée
+  - GitHub (14 h 16 – 14 h 32) : section « Le brief du matin » du README (schéma et mise en place, écrite par Claude à ma demande) ; workflow exporté dans n8n/brief-du-matin.json. Le premier commit avait encore le chat ID et des nœuds pas renommés : corrigé dans n8n, exporté de nouveau, puis git commit --amend et git push --force (14 h 32). Vérifié par Claude : ni clé, ni chat ID, ni données épinglées
+  - Quête 5 validée : 800 XP
+  - Éclaireur (14 h 33 – 15 h 12) : radar.py espace ses appels avec time.sleep, compte les « sans réponse » à part et affiche 80 et non 80.0 ; saisie.py : le message du 429 parle des deux limites, et le coût ne plante plus sans total_thought_tokens (.get avec 0). Tests de Claude sans appel à Gemini : tout passe. Passage sur 3.8 Flash : 0 / 10, les 10 sans réponse (503 et délais dépassés). Passage sur Flash-Lite, avec des pauses de 5 s : 9 / 10, 1 sans réponse (la randonnée), 0,000343 $ par appel
+- Compris :
+  - len sur un dictionnaire compte ses clés. Pour un dictionnaire de listes, on compte la longueur d'une des listes
+  - Un chemin relatif part du dossier du terminal (le chemin après PS), pas de celui du script
+  - Un nœud Code n'affiche rien avec print : il rend une liste d'items. Dans un texte, \n va à la ligne ; un texte sur plusieurs lignes s'écrit entre triples guillemets, et une f-string peut y glisser des variables
+  - SELECT *, valeur AS nom : une colonne de plus dans le résultat, sans changer la table ; l'étoile, puis une virgule, pour garder toutes les colonnes
+  - CURRENT_DATE est une date et jour du texte : ::text pour comparer du texte avec du texte
+  - On Error « Continue » : l'item continue, avec un champ error à la place de steps. « Continue (using error output) » l'envoie dans une autre branche
+  - n8n 3.5 : Export JSON (pas de Download) ; renommer un nœud : clic droit, Rename, ou F2
+  - git commit --amend remplace le dernier commit ; s'il était déjà poussé, il faut git push --force, à garder pour un dépôt où je travaille seul. Un nouveau push ne fait pas disparaître un ancien commit : l'historique le garde
+  - Les limites d'une API : 60 divisé par la limite par minute donne les secondes entre deux appels, plus une marge (13 s pour 3.8 Flash, 5 s pour Flash-Lite). La page d'AI Studio montre le pic des 28 derniers jours, pas le compteur du moment. Les limites valent pour mon projet Google et pour chaque modèle
+  - dico.get("clé", 0) vaut 0 quand la clé manque ; {x:.0f} affiche un nombre sans décimale
+  - Le prix au million de jetons ne suffit pas pour comparer deux modèles : l'entrée bouge peu, mais la réflexion varie beaucoup. Seul un vrai passage la mesure, et le radar donne en plus le taux de réussite
+  - Un délai dépassé (timeout=30) tombe dans mon message « erreur réseau », alors que ma connexion va bien
+  - Claude peut tester mon code sans appeler Gemini, avec une fausse réponse : ça ne coûte rien sur mon quota
+- Temps réel (à peu près) :
+  - Partie A (11 h 06 – 13 h 47) : reprise 6 min · passerelle formes des données 24 min · atelier en autonomie « Faits du jour » 1 h 21 · repas 15 min · Gemini et repli 31 min
+  - Partie B (13 h 48 – 15 h 20 environ) : Telegram 6 min · chaque matin à 7 h 20 min · GitHub 16 min · éclaireur 39 min (préparer 24, rejouer et comparer 14, noter par Claude) · bilan de la semaine par Claude et commit 8 min environ
+- Écarts par rapport au planning :
+  - Passerelle formes des données : 24 min au lieu de 15 (le nombre de jours d'Open-Meteo oublié, len sur un dictionnaire, le dossier du terminal)
+  - Atelier « Faits du jour » : 1 h 21 au lieu de 45 min (la colonne calculée du SELECT, jamais vue avant ; la clé json des items ; ce que doit rendre un nœud Code ; les retours à la ligne)
+  - Telegram : 6 min au lieu de 15 ; chaque matin à 7 h : 20 min au lieu de 15 (la publication) ; GitHub : 16 min au lieu de 15
+  - Éclaireur : 39 min au lieu de 60 (3.8 Flash surchargé, passage court)
+  - Pas de notes en fin de partie A, ni de reprise en partie B : enchaîné
+  - Total : 4 h 15 environ, repas compris, pour 4 h prévues
+  - Pour le planning : une passerelle avant toute notion nouvelle d'un atelier en autonomie (SQL ou n8n) ; plus de SQL ; un schéma de l'architecture du projet, car je me suis perdu entre Docker, Postgres, n8n, .env et requirements
+- Questions et points en suspens :
+  - Code d'aujourd'hui (rien d'obligatoire) :
+    - « Faits du jour » : entree['json'] revient à chaque ligne. Une variable par étage rendrait-elle le code plus lisible ?
+    - « Faits du jour » : int() sur l'énergie et sur l'argent : ces valeurs ne sont-elles pas déjà des entiers ?
+    - « Faits du jour » : la ligne de l'argent est indentée de 6 espaces sous un if de 2. Pourquoi Python l'accepte-t-il, et quelle règle garder pour ne pas me perdre ?
+    - « Faits du jour » : pour « Rien de prévu », je compare tout le texte à l'en-tête. Un compteur des entrées du jour serait-il plus simple à relire ?
+    - saisie.py : mon message « erreur réseau, vérifiez la connexion internet » dit-il vrai quand Gemini met plus de 30 secondes à répondre ? Comment le savoir ?
+    - saisie.py : dans le message du 429, « quota gratuit du jour » et « par jour », est-ce deux choses différentes ?
+    - saisie.py : que contient la réponse de Google avec un 429 ou un 503 ? Mon message pourrait-il dire quelle limite a sauté ?
+    - radar.py : faut-il une pause avant le premier appel ?
+    - radar.py : la pause dépend du modèle (13 s ou 5 s). Où la ranger pour ne pas l'oublier quand je change de modèle ?
+    - Le brief : garder 3.8 Flash, avec sa phrase de repli, ou passer à Flash-Lite, comme pour la saisie ?
+  - Toujours ouvertes : avec un mot de passe faux dans .env, quel message verrais-je, et dit-il la vérité ? Les questions de mercredi : relancer agenda.sql quand la table existe déjà ; le Cinéma NULL dans « montant < 0 » et dans « montant >= 0 »
+  - Facultatif, hors séance : rejouer 3.8 Flash un jour où Google n'est pas surchargé, après 9 h ; « Retry On Fail » avec 2 essais dans « Gemini Flash », pour qu'un 503 passager ne coûte plus le conseil ; la récurrence hebdomadaire dans temps.occurrences ; la suite du cours n8n, chapitres 4 à 7 ; les questions par fichier du planning (radar.py, saisie.py, agenda.py, boss1/communes.py) ; chevauchements, étape 3
+  - Les questions « Pour la semaine 5 » du 13 décembre, les « Pour plus tard » du 12 et le ménage du 7 décembre restent ouverts
+
+## Bilan de la semaine 5 · Quête 5 « n8n en local »
+**Objectif atteint** : n8n et Postgres tournent sur mon PC grâce à Docker, mon agenda vit dans une table Postgres, et chaque matin un brief arrive sur mon téléphone : mes entrées du jour, mon argent, mon énergie, mon temps libre, et un conseil rédigé par Gemini, ou une phrase de repli quand Gemini ne répond pas.
+
+**Les cinq cases de la quête**
+- ✅ Docker Desktop démarre avec Windows, et docker compose up -d lance n8n, son runner Python et Postgres (mercredi ; démarrage avec Windows coché dimanche)
+- ✅ python vers_postgres.py recopie mon agenda dans la table agenda : 37 lignes avec le jeu de test, sans doublon, et un agenda abîmé ne vide jamais la table (samedi)
+- ✅ Le workflow « Brief du matin » lit l'agenda dans Postgres, calcule les faits du jour en Python et demande un conseil à Gemini Flash (dimanche)
+- ✅ Le brief arrive sur mon téléphone à l'heure choisie, même quand Gemini ne répond pas, et la tâche « Agenda du matin » est désactivée (dimanche : reçu à 14 h 15, repli testé)
+- ✅ docker-compose.yml, agenda.sql, vers_postgres.py et le workflow exporté sont sur GitHub, sans mot de passe, sans clé ni chat ID (dimanche, vérifié par Claude)
+
+La quête 5 est validée : ma barre passe à 800 XP.
+
+**L'éclaireur** : fait (radar préparé, rejoué sur les deux modèles, ligne notée ci-dessous). 50 XP de plus : 850 XP. Fin du niveau 2 à 1 600 XP.
+
+**Journal de bord, ligne S5**
+
+| Semaine | XP en jeu | XP gagnés | Ce que j'ai appris | Test de l'éclaireur |
+|---|---|---|---|---|
+| S5 | 150 | 150 | Docker et docker compose ; Postgres et SQL ; psycopg ; n8n : déclencheurs, nœuds Postgres, Code en Python, HTTP et Telegram, identifiants, publication ; les limites d'une API | Radar de 10 phrases rejoué sur Gemini 3.8 Flash : 0 / 10, les 10 sans réponse (Google surchargé : 503 et délais dépassés, comptés quand même dans le quota), coût non mesuré, mais plus cher au jeton (0,75 $ et 3,75 $ contre 0,30 $ et 2,50 $). Flash-Lite : 9 / 10, 1 sans réponse, aucune erreur ; 0,000343 $ par appel, soit 0,34 $ pour 1 000 phrases. Je garde Flash-Lite pour la saisie ; « 3.8 Flash fait-il mieux ? » reste ouvert |
+
+**Ce que je sais faire maintenant**
+- Faire tourner des logiciels tout prêts dans Docker (n8n, son runner, Postgres) et les relancer d'une seule commande
+- Créer une table Postgres et l'interroger en SQL : SELECT, WHERE, ORDER BY avec NULLS FIRST, une colonne calculée avec AS
+- Écrire dans Postgres depuis Python avec psycopg, sans jamais coller de valeur dans une requête (%s)
+- Construire un workflow n8n de bout en bout : un déclencheur planifié, un nœud Postgres, des nœuds Code en Python, un appel HTTP à Gemini, Telegram, et un repli quand Gemini ne répond pas
+- Lire la forme des items de n8n et rendre ce que n8n attend
+- Publier un workflow sur GitHub sans aucun secret
+- Lire les limites d'une API et espacer mes appels ; distinguer une panne (503, délai dépassé) d'une erreur du modèle dans un test
+
+**Les deux ateliers en autonomie**
+- vers_postgres.py (samedi) : 35 min au lieu de 50, aucun indice ouvert, 5 conditions sur 6 du premier coup. Coincé : l'indentation (6 niveaux), faute de deux notions pas encore vues (sys.exit, une fonction qui rend un tuple)
+- « Faits du jour » (dimanche) : 1 h 21 au lieu de 45 min, aucun indice du planning ouvert, mais un guidage pas à pas de Claude à partir de 12 h 15 environ. Coincé : la colonne calculée du SELECT, jamais vue ; la clé json des items ; ce que doit rendre un nœud Code ; les retours à la ligne
+
+**Mon rythme**
+
+| Séance | Prévu | Réel |
+|---|---|---|
+| Mercredi 16 décembre | 3 h | 2 h 02 |
+| Samedi 19 et dimanche 20 décembre (matin) | 3 h | 2 h 55 environ, en deux parties |
+| Dimanche 20 décembre | 4 h, pause comprise | 4 h 15 environ, repas compris |
+| **Semaine** | **10 h** | **9 h 10 environ** |
+
+- Ce qui prend du temps : une notion nouvelle découverte en plein atelier (la colonne calculée du SELECT) ; les données imbriquées (les items de n8n et leur clé json, le dictionnaire de listes d'Open-Meteo) ; une interface nouvelle (n8n : publier, exporter, renommer)
+- Ce qui va vite : ce que je connais déjà (Telegram en 6 min au lieu de 15) ; un atelier dont toutes les notions sont vues (vers_postgres.py, 35 min au lieu de 50)
+- Mes pièges, à surveiller : regarder la forme des données avant d'écrire (un étage par ligne, une variable par étage) ; relire le sujet avant d'agir ; ce que rend un nœud Code
+- Trois jours entre deux séances (mercredi, puis samedi), c'est long pour garder le fil : des séances plus rapprochées ?
+
+**Mon bilan, en français**
+- Avec mes mots : « J'ai pas mal galéré aujourd'hui, mais rien d'infranchissable. Il faut que je m'adapte mieux, que je comprenne plus vite les nouveaux concepts et que je me balade plus aisément ; avec de la pratique, ça peut rentrer. »
+- Ce que ça veut dire, concrètement : depuis cette semaine, mon téléphone reçoit chaque matin un brief préparé par un système que j'ai monté moi-même. Mon agenda est dans une base de données ; une automatisation la lit, calcule ma journée, demande un conseil à une IA et me l'envoie ; et le tout tient debout quand l'IA tombe en panne. C'est exactement ce qu'on appelle un workflow automatisé avec de l'IA
+- Mon niveau réel : je sais écrire seul un script Python qui appelle une API, gère ses pannes et écrit dans un fichier ou dans une base. Cette semaine, j'ai ajouté trois outils d'un coup (Docker, Postgres, n8n). Ce qui me freine encore : les données imbriquées et les notions découvertes en pleine action. On ne comprend pas plus vite en forçant, mais en ayant déjà vu la forme une fois : c'est le rôle des passerelles, puis de la pratique
+- À quoi ça me servira : dès la semaine 6, Claude construit et je relis. Les réflexes de cette semaine sont ceux d'un relecteur : regarder la forme des données, comparer au résultat attendu, tester la panne, vérifier qu'aucun secret ne part sur GitHub, connaître les limites d'une API. L'éclaireur l'a montré : le modèle le plus récent n'est pas le meilleur pour moi s'il ne répond pas. C'est le test qui décide, pas l'annonce
+
+**Pour la semaine 6**
+- Au programme : mon premier agent dans n8n, l'assistant courses et menus. Claude construit, je relis chaque étape, avec mes trois réflexes : ma spec en cinq lignes et un schéma avant, des tests avant le code, une relecture contre la spec avec une preuve. Semaine de Noël : si elle est chargée, le joker étale la quête 6 sur deux semaines
+- Pour le planning : une passerelle avant toute notion nouvelle d'un atelier en autonomie ; plus de SQL ; un schéma de l'architecture du projet ; des séances plus rapprochées ?
+- Les questions en suspens de dimanche, juste au-dessus
