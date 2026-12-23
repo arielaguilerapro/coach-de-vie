@@ -61,4 +61,4 @@ try:
         print(f"Voici la table qui a été envoyé à la base de donnée SQL Postgres: {retour}")
         print(f"Elle contient {len(liste_tuple)} lignes")
 except psycopg.OperationalError as err:
-    print(f"Postgres injoignable: {err}")
+    print(f"Impossible de se connecter à Postgres : {err}")

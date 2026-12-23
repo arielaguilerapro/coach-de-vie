@@ -957,3 +957,58 @@ La quête 5 est validée : ma barre passe à 800 XP.
 - Au programme : mon premier agent dans n8n, l'assistant courses et menus. Claude construit, je relis chaque étape, avec mes trois réflexes : ma spec en cinq lignes et un schéma avant, des tests avant le code, une relecture contre la spec avec une preuve. Semaine de Noël : si elle est chargée, le joker étale la quête 6 sur deux semaines
 - Pour le planning : une passerelle avant toute notion nouvelle d'un atelier en autonomie ; plus de SQL ; un schéma de l'architecture du projet ; des séances plus rapprochées ?
 - Les questions en suspens de dimanche, juste au-dessus
+
+## Mercredi 23 décembre, semaine 6, séance 1
+**L'essentiel** (à relire en premier ; écrit par Claude, à reprendre avec mes mots si je veux)
+- Mon premier agent marche dans n8n, avec le vrai Gemini : workflow « Essai agent », nœud AI Agent, modèle Gemini 3.5 Flash-Lite, un outil lire_agenda qui lit Postgres, et une mémoire. Il a lu tout seul mon agenda du 24 novembre dans Postgres
+- Un agent, avec mes mots : un LLM qui a accès à des outils, et qui peut donc mener des actions concrètes. La différence avec mon brief : le brief suit toujours le même chemin, l'agent choisit lui-même quel outil appeler, et quand
+- Une question à l'agent coûte au moins 2 appels à Gemini dès qu'il se sert d'un outil : un pour décider, un pour répondre
+- L'ordre d'une requête : SELECT (quelles colonnes), FROM (quelle table), JOIN … ON (reliée à laquelle), WHERE (quelles lignes), GROUP BY (en quels paquets), HAVING (quels paquets garder), ORDER BY (dans quel ordre). Je peux l'écrire en commençant par FROM et finir par SELECT
+- WHERE trie les lignes avant de faire les paquets, HAVING trie les paquets une fois faits. Un paquet devient une seule ligne : à côté de son nom, je ne peux mettre qu'un calcul (COUNT, SUM, string_agg)
+- JOIN garde seulement ce qui existe des deux côtés ; LEFT JOIN garde toute la table de gauche, avec une case vide quand il manque quelque chose à droite
+- NULL veut dire « inconnu » : il n'est ni < 0 ni >= 0, et 10 + NULL donne NULL. COALESCE(valeur, 0) le remplace par 0, comme dico.get("clé", 0)
+- À partir de maintenant, mon agenda vit dans la table agenda de Postgres. vers_postgres.py la vide avant de la remplir : à ne lancer que pour remettre le jeu de test à zéro
+
+- Début : 16 h 55 · Fin : 19 h 20 environ (commit après ces notes)
+- Séance 1 (3 h prévues, en deux parties enchaînées) : partie A de 16 h 55 à 18 h 02, partie B de 18 h 04 à 19 h 20. Notes écrites par Claude
+- Fait :
+  - Reprise : aucun brief reçu depuis lundi 21, car mon PC est éteint ou en veille à 7 h, et n8n ne rattrape pas l'heure manquée. Brief passé sur Gemini 3.5 Flash-Lite dans « Faits du jour », publié, réglé sur 8 h ; il tournera pour de bon sur le petit serveur, en semaine 10
+  - Carte du projet dessinée de mémoire : tous les échanges y étaient. À corriger : Gemini et Telegram sont sur Internet, pas sur mon PC ; n8n envoie à Telegram et ne reçoit rien ; le runner est une pièce à part. Une flèche manquait sur la carte du planning (mes scripts vers Telegram) : ajoutée
+  - Mot de passe faux : prédit juste (le script passe dans le except). Le message disait « Postgres injoignable » alors que Postgres répond et refuse (« password authentication failed »). Ligne 64 de vers_postgres.py : « Impossible de se connecter à Postgres », vrai dans les deux cas
+  - Cours Hugging Face : qu'est-ce qu'un agent, quiz 1, les outils, le cycle Réflexion-Action-Observation
+  - Passerelle « Essai agent » : d'abord sans outil (il répond qu'il n'a pas accès à mon agenda) ; puis lire_agenda, avec $1 rempli par l'agent grâce à la description « le jour demandé, au format AAAA-MM-JJ » ; puis la lecture des Logs ; puis Simple Memory
+  - ingredients.sql : tables recettes (16 lignes) et garde_manger (8 lignes), et trois dîners d'essai dans agenda (40 lignes). Le fichier se relance sans erreur
+  - Passerelle SQL, tout juste à la fin : ingrédients par plat (4 pour le curry, 3 pour les autres) ; ingrédients de plusieurs plats (oignons, carottes, riz), et leurs plats avec string_agg, mon idée ; 1 626 € le 30 novembre au soir (420 de départ, plus 1 206 de mouvements) ; énergie -1 le 26 et 10 le 29 ; « Saumon et riz » : 1 ligne avec JOIN, 3 avec LEFT JOIN ; argent < 0 : 18 lignes, >= 0 : 14, sur 40
+- Compris :
+  - Un outil : une possibilité d'action qu'on donne à l'agent. Il n'en voit que le nom, la description et la valeur à remplir, comme une fonction et son argument
+  - Une observation : ce que l'outil renvoie. L'agent la lit dans la réflexion suivante, et refait un tour s'il lui reste quelque chose à faire
+  - Sans mémoire, l'agent a écrit « c'est noté » pour les champignons, sans rien pouvoir noter. Un agent peut annoncer une action qu'il n'a pas faite : toujours vérifier dans la table. Simple Memory renvoie les derniers messages au modèle, elle ne lui apprend rien
+  - .env : un fichier avec mes secrets, lu par mes scripts et par docker compose. .venv : le dossier des bibliothèques de mes scripts. n8n garde ses clés à part, dans ses identifiants
+  - n8n lance les nœuds ; le runner exécute seulement le Python des nœuds Code, à part, par sécurité
+  - « Up » dans docker compose ps ne dit pas si le PC a dormi ou s'il a été éteint : c'est la durée à côté qui le dit
+  - $1 : une place vide dans la requête, comme %s dans psycopg. Rien autour, pas d'apostrophes
+  - DROP TABLE IF EXISTS permet de relancer un fichier SQL, mais efface les données de la table : jamais sur agenda
+  - Dans CREATE TABLE, pas de virgule après la dernière colonne. AS : la valeur d'abord, le nom ensuite. Une colonne qui existe dans deux tables s'écrit table.colonne, sinon « ambiguous »
+  - INSERT 0 16 : 16 lignes ajoutées ; le 0 ne sert plus à rien. DELETE FROM … WHERE efface seulement les lignes choisies
+  - psql : (END) se quitte avec q ; \pset pager off pour ne plus tomber dedans ; \q pour sortir
+  - Pour une liste de courses, c'est LEFT JOIN : même si l'ingrédient n'est pas dans le garde-manger, il va falloir que je l'achète
+- Temps réel (à peu près) :
+  - Partie A (16 h 55 – 18 h 02) : reprise 5 min · carte et mot de passe faux 20 min · cours sur les agents 23 min · passerelle « Essai agent » 19 min
+  - Partie B (18 h 04 – 19 h 20) : cours SQL, regrouper, 10 min · tables et requêtes qui regroupent 33 min · cours SQL, relier, 9 min · requêtes qui relient 13 min · notes et commit 10 min
+- Écarts par rapport au planning :
+  - Plus vite : la reprise, 5 min au lieu de 10 ; la passerelle « Essai agent », 19 min au lieu de 35 ; les deux moitiés du cours SQL, 19 min au lieu de 25
+  - Plus long : la carte, 20 min au lieu de 15 ; la passerelle SQL, 46 min au lieu de 40
+  - Le cours SQL a été coupé en deux, chaque moitié suivie de sa pratique. Pas de reprise en partie B ni de notes en fin de partie A : enchaîné
+  - Total : 2 h 25 environ, pour 3 h prévues
+  - Pour le planning : j'ai vraiment du mal avec le SQL (l'ordre des mots, les colonnes de mes tables, me situer dans la question). Ce qui a marché : un mini exemple à faire de tête avec deux ou trois lignes, et voir le tableau attendu avant d'écrire la requête. Prévoir un échauffement SQL avant la liste de courses en autonomie
+- Réglé aujourd'hui : le mot de passe faux ; relancer agenda.sql quand la table existe déjà ; le Cinéma NULL ; garder 3.8 Flash ou passer à Flash-Lite pour le brief
+- Questions et points en suspens :
+  - Code d'aujourd'hui (rien d'obligatoire) :
+    - vers_postgres.py, ligne 56 : quand l'assistant aura écrit dans la table, qu'est-ce qui m'empêchera de lancer ce script par erreur ?
+    - agenda.py : « python agenda.py ajouter » écrit toujours dans donnees/agenda.json. Mon brief et mon assistant verront-ils ces entrées ?
+    - ingredients.sql : le jour où mon garde-manger changera pour de vrai, que se passera-t-il si je relance ce fichier ?
+    - ingredients.sql : si une recette comptait les oignons en g et mon garde-manger en pièces, que dirait ma requête qui relie les deux ?
+    - Requête de l'énergie : le 24 novembre, Alex part en randonnée (-6). Ma requête la compterait-elle dans mon énergie à moi ?
+    - Essai agent : si je demande « qu'y a-t-il cette semaine ? », combien de fois appellera-t-il lire_agenda, et combien d'appels à Gemini cela fait-il ?
+    - Essai agent : combien de messages Simple Memory garde-t-elle, et qu'arrive-t-il à mes champignons dans une longue conversation ?
+  - Toujours ouvertes : les questions du 20 décembre sur « Faits du jour », saisie.py et radar.py ; les facultatifs du 20 décembre ; les questions « Pour la semaine 5 » du 13 décembre, les « Pour plus tard » du 12 et le ménage du 7

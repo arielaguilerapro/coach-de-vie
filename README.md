@@ -56,14 +56,14 @@ Teste la fiabilité de l'analyse sur les phrases de `radar.json` : chaque phrase
 
 ## Le brief du matin
 
-Chaque matin à 7 h, n8n envoie sur Telegram le brief du jour : les entrées du jour, le reste à vivre, l'énergie et le temps libre, calculés en Python, puis un conseil rédigé par Gemini. Si Gemini ne répond pas, le brief arrive quand même, avec une phrase de repli.
+Chaque matin à 8 h, n8n envoie sur Telegram le brief du jour : les entrées du jour, le reste à vivre, l'énergie et le temps libre, calculés en Python, puis un conseil rédigé par Gemini. Si Gemini ne répond pas, le brief arrive quand même, avec une phrase de repli.
 
 ```
 donnees/agenda.json
    │  python vers_postgres.py
    ▼
 table agenda (Postgres, dans Docker)
-   │  n8n, workflow « Brief du matin », chaque jour à 7 h
+   │  n8n, workflow « Brief du matin », chaque jour à 8 h
    ▼
 Lire l'agenda → Faits du jour → Gemini Flash → Conseil → Envoyer le brief → Telegram
 ```
@@ -105,7 +105,7 @@ python vers_postgres.py
    - dans le nœud « Envoyer le brief », remplacer `TON_CHAT_ID` par ton chat ID ;
    - publier : « Publish », puis « Publish » dans la fenêtre qui s'ouvre.
 
-n8n ne rattrape pas une heure manquée : le PC doit être allumé à 7 h. L'ancienne tâche Windows « Agenda du matin » est désactivée, pour ne pas recevoir deux messages ; `python agenda.py aujourdhui` marche toujours à la main.
+n8n ne rattrape pas une heure manquée : le PC doit être allumé à 8 h. L'ancienne tâche Windows « Agenda du matin » est désactivée, pour ne pas recevoir deux messages ; `python agenda.py aujourdhui` marche toujours à la main.
 
 ## Les données
 
